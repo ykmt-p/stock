@@ -1,6 +1,7 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
 import { groupByStore, storeColorIndex } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
+import { pickStoreSuggestions } from '../shared/storeSuggestions';
 import { request, type ApiResult } from './api';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
@@ -30,6 +31,8 @@ const state = {
   allQuery: '',
   // 候補を選んだ・Esc を押した後は、次に入力するまで候補の欄を閉じておく
   suggestClosed: false,
+  // 追加欄でいま候補を出す欄。品名の欄なら品物の候補、お店の欄ならお店の候補
+  activeField: 'name' as 'name' | 'store',
   // 「入力に戻す」で別の画面へ移ったとき、移った先の入力欄に入れる内容
   // 一覧表で候補から移った行を目立たせる。描き直しても終わりの時刻までは残す
   flash: null as { id: number; until: number } | null,
@@ -105,12 +108,19 @@ const say = (msg: string) => {
   lastAnnounced = msg;
 };
 
-const currentQuery = () => (state.view === 'all' ? state.allQuery : state.draft.name).trim();
+const storeMode = () => state.view !== 'all' && state.activeField === 'store';
+const currentQuery = () => (state.view === 'all' ? state.allQuery : storeMode() ? state.draft.store : state.draft.name).trim();
 const suggestionsOpen = () => state.phase === 'ready' && state.view !== 'home' && !state.suggestClosed && !!currentQuery();
+// 追加欄の品名の欄は品名だけで探す（お店はお店の欄の候補で探す）。一覧表の検索欄は品名とお店で探す
+const itemSuggestions = () => pickSuggestions(state.items, currentQuery(), undefined, state.view === 'all' ? 'nameAndStore' : 'name');
 
 const announce = () => {
   if (!suggestionsOpen()) return say('');
-  const { shown, more } = pickSuggestions(state.items, currentQuery());
+  if (storeMode()) {
+    const { shown, more } = pickStoreSuggestions(state.items, state.draft.store);
+    return say(shown.length ? `お店の候補${shown.length + more}件` : '');
+  }
+  const { shown, more } = itemSuggestions();
   say(shown.length ? `候補${shown.length + more}件` : '候補はありません');
 };
 
@@ -482,15 +492,29 @@ const suggestionButton = (x: Item) => `<li><button type="button" class="sug" dat
     ${isBusy(x) ? '<span class="tag busy">処理中</span>' : `<span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span>`}</button></li>`;
 
 // 入力のたびに描き直すのは候補の欄だけ。入力欄は描き直さない
+const shopIcon = '<svg class="shop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M10 20v-5h4v5"/></svg>';
+
+// 入力のたびに描き直すのは候補の欄だけ。入力欄は描き直さない
 const suggestArea = () => {
   if (!suggestionsOpen()) return '';
+  if (storeMode()) {
+    const { shown, more } = pickStoreSuggestions(state.items, state.draft.store);
+    // 一致するお店が無ければ欄を出さない（新しいお店を入れるのは問題ないため）
+    if (!shown.length) return '';
+    return `<div class="suggest"><p class="suggest-label">使っているお店</p><ul aria-label="お店の候補">${shown
+      .map(
+        (st) => `<li><button type="button" class="sug" data-store-sug="${esc(st.name)}" data-focus="ssug-${encodeURIComponent(st.key)}">
+          ${shopIcon}<span class="nm">${esc(st.name)}</span><span class="cnt">${st.count}件</span></button></li>`,
+      )
+      .join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
+  }
   const q = currentQuery();
-  const { shown, more } = pickSuggestions(state.items, q);
+  const { shown, more } = itemSuggestions();
   if (!shown.length) {
     const none = state.view === 'all' ? '一致する品物はありません' : `「${esc(q)}」はまだありません。追加ボタンで追加できます`;
     return `<div class="suggest"><p class="none">${none}</p></div>`;
   }
-  return `<div class="suggest"><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
+  return `<div class="suggest"><p class="suggest-label">品物の候補</p><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
 };
 
 const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
@@ -585,6 +609,7 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   let el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
   // 描き直しで候補や行が消えたら、品名の欄（一覧表では検索欄）へ戻す
   if (!el && /^(sug|sel)-/.test(f.key)) el = document.querySelector<HTMLElement>('#fName, #fSearch');
+  if (!el && f.key.startsWith('ssug-')) el = document.querySelector<HTMLElement>('#fStore');
   // 行が消えたら（家族の操作や読み直しで）、押せる隣の行（次、無ければ前）、それも無ければ見出しか品名の欄へ
   if (!el && f.key.startsWith('move-')) {
     const i = f.order.indexOf(f.key.slice(5));
@@ -670,6 +695,15 @@ const pickSuggestion = (id: number) => {
   (btn.disabled ? $<HTMLInputElement>('#fName') : btn).focus();
 };
 
+const pickStore = (name: string) => {
+  state.draft.store = name;
+  state.suggestClosed = true;
+  render();
+  const btn = $<HTMLButtonElement>('#fBtn');
+  // 品名が入っていて追加できるなら追加ボタンへ。品名が空、または送信中で押せないときは品名の欄へ
+  (btn.disabled ? $<HTMLInputElement>('#fName') : btn).focus();
+};
+
 // ---- イベント ----
 
 const screen = $('#screen');
@@ -686,6 +720,11 @@ screen.addEventListener('click', (e) => {
   const sug = target.closest<HTMLElement>('[data-sug]');
   if (sug) {
     pickSuggestion(Number(sug.dataset.sug));
+    return;
+  }
+  const storeSug = target.closest<HTMLElement>('[data-store-sug]');
+  if (storeSug) {
+    pickStore(storeSug.dataset.storeSug ?? '');
     return;
   }
   const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
@@ -716,15 +755,28 @@ screen.addEventListener('input', (e) => {
   if (t.id === 'fName') {
     state.draft.name = t.value;
     state.addError = '';
+    state.activeField = 'name';
     state.suggestClosed = false;
     renderSuggestOnly();
   } else if (t.id === 'fStore') {
     state.draft.store = t.value;
+    state.activeField = 'store';
+    state.suggestClosed = false;
+    renderSuggestOnly();
   } else if (t.id === 'fSearch') {
     state.allQuery = t.value;
     state.suggestClosed = false;
     renderSuggestOnly();
   }
+});
+
+// 品名の欄とお店の欄を行き来したら、その欄の候補に入れ替える。閉じた後は、行き来しただけでは開かない
+screen.addEventListener('focusin', (e) => {
+  const id = (e.target as HTMLElement).id;
+  const field = id === 'fName' ? 'name' : id === 'fStore' ? 'store' : null;
+  if (!field || state.activeField === field) return;
+  state.activeField = field;
+  renderSuggestOnly();
 });
 
 screen.addEventListener('submit', (e) => {
@@ -754,11 +806,11 @@ screen.addEventListener('keydown', (e) => {
   // 日本語の変換中は、矢印キーや Esc・Enter を変換の操作に使うので触らない
   if (e.isComposing || e.keyCode === 229) return;
   const t = e.target as HTMLElement;
-  const isInput = t.id === 'fName' || t.id === 'fSearch';
+  const isInput = t.id === 'fName' || t.id === 'fStore' || t.id === 'fSearch';
   if (t.id === 'fSearch' && e.key === 'Enter') e.preventDefault();
-  if (!isInput && !t.dataset.sug) return;
-  const field = document.querySelector<HTMLInputElement>('#fName, #fSearch');
-  const sugs = [...document.querySelectorAll<HTMLElement>('[data-sug]')];
+  if (!isInput && !t.dataset.sug && t.dataset.storeSug === undefined) return;
+  const field = document.querySelector<HTMLInputElement>(state.view === 'all' ? '#fSearch' : storeMode() ? '#fStore' : '#fName');
+  const sugs = [...document.querySelectorAll<HTMLElement>('[data-sug], [data-store-sug]')];
   if (e.key === 'Escape' && suggestionsOpen()) {
     e.preventDefault();
     state.suggestClosed = true;

@@ -63,3 +63,15 @@ describe('候補の選び方', () => {
     expect(pickSuggestions(items, '  ')).toEqual({ shown: [], more: 0 });
   });
 });
+
+describe('探す対象の指定', () => {
+  it('品名だけで探す指定では、お店にだけ一致する品物は出ない。品名・お店で探す指定では出る', () => {
+    const egg = { name: '卵', store: 'スーパー' };
+    expect(matchesQuery(egg, 'す', 'name')).toBe(false);
+    expect(matchesQuery(egg, 'す', 'nameAndStore')).toBe(true);
+    expect(matchesQuery(egg, 'す')).toBe(true);
+    expect(pickSuggestions([egg], 'す', 5, 'name').shown).toEqual([]);
+    expect(pickSuggestions([egg], 'たま', 5, 'name').shown).toEqual([]);
+    expect(pickSuggestions([egg], '卵', 5, 'name').shown).toEqual([egg]);
+  });
+});

@@ -173,3 +173,6 @@ dialog::backdrop { background: #0006; }
 .suggest .none { margin: 0; }
 li.flash { background: #fff2c2; transition: background .3s; }
 .add .err:empty { min-height: 0; margin: 0; }
+.suggest-label { font-size: 11px; color: var(--sub); margin: 0 2px 4px; }
+.sug .cnt { margin-left: auto; font-size: 11px; color: var(--sub); background: #fff; border-radius: 999px; padding: 1px 8px; flex: none; }
+.sug .shop-icon { width: 16px; height: 16px; flex: none; }
