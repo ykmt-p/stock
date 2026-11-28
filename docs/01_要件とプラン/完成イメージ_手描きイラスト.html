@@ -97,7 +97,7 @@
   </div>
   <aside class="panel">
     <h2>この資料について</h2>
-    <p>手描きの絵を入れた後のアプリの姿です。確認事項はすべて推奨案（丸を背負う仕上げ、アイコンはくま、お店の印は5ひき、ホームの下は10ぴき、知らせのラッコはストックに入れたときだけ）で描いています。</p>
+    <p>手描きの絵を入れた後のアプリの姿です。回答のとおり（鉛筆の線のまま、アイコンはカモメ、お店の印は5ひき、ホームの下は10ぴき、知らせのラッコはストックに入れたときだけ）で描いています。</p>
     <h2>状態を切り替える</h2>
     <div id="modes">
       <button data-mode="ready" class="on">品物がある</button>
@@ -114,7 +114,7 @@
       <li>「品物がない」で各画面の空のときを見る</li>
     </ul>
     <h2>アプリのアイコン</h2>
-    <div class="icons"><div class="appicon"><span class="ch" data-c="kuma"></span></div><div class="fav"><span class="ch" data-c="kuma" data-w="4"></span></div></div>
+    <div class="icons"><div class="appicon"><span class="ch" data-c="kamome"></span></div><div class="fav"><span class="ch" data-c="kamome" data-w="5"></span></div></div>
     <p style="font-size:12px;color:var(--sub);text-align:center">ホーム画面（左）とブラウザのタブ（右）</p>
   </aside>
 </div>
@@ -151,11 +151,11 @@ const STORE_ANIMALS = ['niwatori', 'hitode', 'iruka', 'raion', 'kappa'];
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
 const TAB_COLOR = { home: 'rgba(240,164,58,.6)', buy: 'rgb(202,226,227)', stock: 'rgb(247,206,208)', all: 'rgba(248,196,87,.8)' };
 
-// 丸を背負う仕上げ。小さい絵ほど線を太くする
+// 鉛筆の線のまま（色はぬらない）。タブだけ、選んでいる画面に色の丸を出す。小さい絵ほど線を太くする
 function draw(k, opt = {}) {
   const c = C[k];
-  const w = opt.w ?? 2.8, col = opt.white ? '#fff' : '#3d3127';
-  const back = opt.noBack ? '' : `<circle class="back" cx="64" cy="34" r="26" fill="${opt.back ?? c.col}" stroke="none"/>`;
+  const w = opt.w ?? 2.3, col = opt.white ? '#fff' : '#4b4b4b';
+  const back = opt.back ? `<circle class="back" cx="64" cy="34" r="26" fill="${opt.back}" stroke="none"/>` : '';
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${back}<g fill="none" color="${col}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)">
     ${c.body ? `<path d="${c.body}"/>` : ''}<path d="${c.head}"/>${c.face}</g></svg>`;
 }
