@@ -584,13 +584,13 @@ const pickSuggestion = (id: number) => {
   if (!item) return;
   state.suggestClosed = true;
   if (state.view === 'all') {
+    // 先に対象を変えてから描き直し、前に目立たせていた行の表示を外す
+    const flash = { id, until: Date.now() + 2000 };
+    state.flash = flash;
     render();
     const row = document.getElementById(`row-${id}`);
     if (!row) return;
     row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    const flash = { id, until: Date.now() + 2000 };
-    state.flash = flash;
-    row.classList.add('flash');
     setTimeout(() => {
       if (state.flash !== flash) return;
       state.flash = null;
