@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空のとき・困ったときのイラスト案 2回目</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:20px;max-width:900px}
+  .lead a{color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+  .card h2{font-size:15px;display:flex;gap:8px;align-items:baseline}
+  .card h2 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .card .desc{font-size:12px;color:var(--sub);margin:2px 0 10px;min-height:3.6em}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scene{background:var(--bg);border-radius:12px;padding:10px 6px 8px;text-align:center}
+  .scene .pic{width:120px;height:120px;margin:0 auto}
+  .scene b{display:block;font-size:12px;margin-top:2px}
+  .scene small{display:block;font-size:10.5px;color:var(--sub)}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:28px}
+  .note li{margin-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>空のとき・困ったときのイラスト案（2回目・10案）</h1>
+  <p class="lead">前回（<a href="空のときと困ったときのイラスト案_1回目.html">1回目</a>）の線画とは描き方を変えて、10通りの描き方で作り直しました。1案ごとに「空のとき」と「困ったとき」の2枚を、同じ描き方でそろえています。下の文言は、実際の画面で一緒に出す例です。</p>
+  <div class="grid" id="grid"></div>
+  <div class="note">
+    <b>選び方のヒント</b>
+    <ul>
+      <li>アプリの雰囲気（丸ゴシック・生成り色・やさしい色）にいちばん近いのは 1（塗りのねこ）、2（パステルの形）、5（箱のキャラクター）です</li>
+      <li>5の箱のキャラクターは、アプリの「ストック」（箱）から生まれた、このアプリだけのキャラクターです。ほかの画面（ホームなど）にも登場させられます</li>
+      <li>気に入った描き方が決まれば、その描き方で、困ったときの3つの場面（ログイン切れ・未登録・読み込めない）を描き分けることもできます</li>
+      <li>決まったら番号で教えてください。「1の描き方で、ねこではなく箱で」のようなご希望も歓迎です</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const K = '#443322';
+const SHADOW = (cx = 60, w = 44) => `<ellipse cx="${cx}" cy="106" rx="${w}" ry="5" fill="#000" opacity=".07"/>`;
+const svg = (inner, defs = '') => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
+const d = (x, y, r = 2.4, c = K) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+
+const sets = [
+  { name: '塗りのねこ', desc: '線を使わず、やわらかい色の面だけで描いたねこ。絵本のようにあたたかい', empty: svg(
+      `<circle cx="60" cy="58" r="48" fill="#e6f0f1"/>${SHADOW()}
+       <path d="M16 74h50l-5 28a4 4 0 0 1-4 3H25a4 4 0 0 1-4-3z" fill="#e8b073"/><rect x="14" y="70" width="54" height="8" rx="4" fill="#d29552"/>
+       <path d="M72 104c-6 0-8-12-5-24s9-18 18-18 15 6 17 18-1 24-7 24z" fill="#b5b0ab"/>
+       <circle cx="86" cy="54" r="15" fill="#b5b0ab"/><path d="M73 49l-2-15 12 9zM99 49l2-15-12 9z" fill="#b5b0ab"/><path d="M75 45l-1-7 5 4zM97 45l1-7-5 4z" fill="#efb8bd"/>
+       ${d(80, 55, 2.2)}${d(90, 55, 2.2)}<path d="M84 60q1 1.5 2 0" stroke="${K}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+       <path d="M101 100q15 0 12-16" stroke="#b5b0ab" stroke-width="6" fill="none" stroke-linecap="round"/>
+       <circle cx="96" cy="64" r="3" fill="#efb8bd" opacity=".7"/><circle cx="76" cy="64" r="3" fill="#efb8bd" opacity=".7"/>`),
+    trouble: svg(
+      `<circle cx="60" cy="58" r="48" fill="#f8e1e3"/>${SHADOW()}
+       <g transform="rotate(-10 60 70)"><ellipse cx="60" cy="86" rx="24" ry="20" fill="#b5b0ab"/>
+       <circle cx="60" cy="56" r="20" fill="#b5b0ab"/><path d="M43 48l-3-19 15 11zM77 48l3-19-15 11z" fill="#b5b0ab"/><path d="M46 42l-1-9 6 5zM74 42l1-9-6 5z" fill="#efb8bd"/>
+       ${d(52, 57)}${d(68, 57)}<path d="M57 65q3-2 6 0" stroke="${K}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+       <circle cx="47" cy="65" r="3.5" fill="#efb8bd" opacity=".7"/><circle cx="73" cy="65" r="3.5" fill="#efb8bd" opacity=".7"/></g>
+       <text x="92" y="38" font-size="26" font-weight="800" fill="#e48b98" font-family="M PLUS Rounded 1c">?</text>`) },
+
+  { name: 'パステルの形', desc: '丸や雲のようなやわらかい形を重ねた、抽象的でおしゃれな案。顔は点だけ', empty: svg(
+      `<path d="M22 62c0-26 20-42 42-40s36 20 34 42-18 38-40 38-36-14-36-40z" fill="#fde7cf"/>
+       <circle cx="88" cy="30" r="10" fill="#cfe6e7"/><circle cx="26" cy="88" r="7" fill="#f7cfd2"/>
+       <path d="M36 66h48l-6 26a6 6 0 0 1-6 4H48a6 6 0 0 1-6-4z" fill="#fff"/><path d="M46 66q14-22 28 0" stroke="#f0a43a" stroke-width="5" fill="none" stroke-linecap="round"/>
+       ${d(54, 80, 2)}${d(66, 80, 2)}<path d="M58 86q2 1.5 4 0" stroke="${K}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`),
+    trouble: svg(
+      `<path d="M18 60c0-24 18-40 42-38s40 18 38 40-20 40-42 40-38-16-38-42z" fill="#dcecef"/>
+       <circle cx="92" cy="86" r="8" fill="#fde7cf"/><circle cx="28" cy="30" r="6" fill="#f7cfd2"/>
+       <path d="M36 74a12 12 0 0 1 2-24 18 18 0 0 1 34-4 12 12 0 0 1 10 28z" fill="#fff"/>
+       ${d(52, 62, 2)}${d(68, 62, 2)}<path d="M57 69q3-2 6 0" stroke="${K}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+       <path d="M50 84q2 6 0 8M62 84q2 6 0 8M74 84q2 6 0 8" stroke="#7cc2c7" stroke-width="3" fill="none" stroke-linecap="round"/>`) },
+
+  { name: 'ステッカー', desc: '白いふちと影をつけて、シールを貼ったような見た目。はっきりしていて楽しい', empty: svg(
+      `<g filter="url(#st1)"><path d="M24 54q36-30 72 0" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round"/>
+       <path d="M14 56h92l-10 42a8 8 0 0 1-8 6H32a8 8 0 0 1-8-6z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></g>
+       <path d="M24 54q36-30 72 0" stroke="#c98537" stroke-width="5" fill="none" stroke-linecap="round"/>
+       <path d="M14 56h92l-10 42a8 8 0 0 1-8 6H32a8 8 0 0 1-8-6z" fill="#f6bf68"/><path d="M18 70h84M21 84h78" stroke="#e0a25a" stroke-width="3"/>
+       <text x="60" y="35" text-anchor="middle" font-size="11" font-weight="800" fill="${K}" font-family="M PLUS Rounded 1c">からっぽ</text>`,
+      `<filter id="st1" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".18"/></filter>`),
+    trouble: svg(
+      `<g filter="url(#st2)"><path d="M28 44h64l-6 58a6 6 0 0 1-6 5H40a6 6 0 0 1-6-5z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+       <circle cx="88" cy="30" r="15" fill="#fff" stroke="#fff" stroke-width="8"/></g>
+       <path d="M28 44h64l-6 58a6 6 0 0 1-6 5H40a6 6 0 0 1-6-5z" fill="#e9c99f"/><path d="M45 48V38a15 15 0 0 1 30 0v10" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>
+       ${d(51, 72, 3)}${d(69, 72, 3)}<path d="M54 84q6-4 12 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>
+       <circle cx="88" cy="30" r="15" fill="#7cc2c7"/><text x="88" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="M PLUS Rounded 1c">?</text>`,
+      `<filter id="st2" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".18"/></filter>`) },
+
+  { name: 'クレヨン', desc: 'クレヨンでぐるぐる描いたような、手作り感のある線と塗り。子どもの絵のような温かさ', empty: svg(
+      `<g filter="url(#cr1)"><path d="M20 62h80l-8 36a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5z" fill="none" stroke="#c98537" stroke-width="4" stroke-linejoin="round"/>
+       <path d="M30 70l10 26M40 66l12 32M52 66l10 32M64 66l10 32M76 66l8 26" stroke="#f6bf68" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+       <path d="M36 62q24-36 48 0" stroke="#c98537" stroke-width="4" fill="none" stroke-linecap="round"/>
+       <path d="M90 26l3 8 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#f8c457" stroke="#e0a25a" stroke-width="2"/></g>`,
+      `<filter id="cr1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>`),
+    trouble: svg(
+      `<g filter="url(#cr2)"><path d="M28 98V60l-3-26 18 14h34l18-14-3 26v38z" fill="none" stroke="#8e8984" stroke-width="4" stroke-linejoin="round"/>
+       <path d="M36 92l20-26M48 96l26-34M62 96l22-28" stroke="#c9c5c0" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+       ${d(48, 70, 3)}${d(72, 70, 3)}<path d="M55 82q5-3 10 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/>
+       <path d="M86 20q0-8 8-8t8 8q0 6-8 9v5" stroke="#e48b98" stroke-width="4" fill="none" stroke-linecap="round"/>${d(94, 42, 2.6, '#e48b98')}</g>`,
+      `<filter id="cr2"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>`) },
+
+  { name: '箱のキャラクター', desc: '「ストック」の箱から生まれた、このアプリだけのキャラクター。空のときは両手を広げて「からっぽ！」', empty: svg(
+      `<circle cx="60" cy="60" r="48" fill="#fdf0d8"/>${SHADOW()}
+       <path d="M30 58h60v40a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="#f0b25a"/>
+       <path d="M30 58l-10-14 22-4 4 18zM90 58l10-14-22-4-4 18z" fill="#f6c77d"/>
+       <path d="M30 70q-14-6-16-18M90 70q14-6 16-18" stroke="#d99a42" stroke-width="5" fill="none" stroke-linecap="round"/>
+       ${d(50, 78, 3)}${d(70, 78, 3)}<path d="M54 86q6 6 12 0" fill="#c4606e"/>
+       <circle cx="44" cy="86" r="4" fill="#f7a7ad" opacity=".7"/><circle cx="76" cy="86" r="4" fill="#f7a7ad" opacity=".7"/>
+       <path d="M14 40l2-6M10 46l-6-1M106 40l-2-6M110 46l6-1" stroke="#e0a25a" stroke-width="2.6" stroke-linecap="round"/>`),
+    trouble: svg(
+      `<circle cx="60" cy="60" r="48" fill="#e6f0f1"/>${SHADOW()}
+       <path d="M30 56h60v42a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" fill="#f0b25a"/><path d="M26 50h68l-4 8H30z" fill="#f6c77d"/>
+       <path d="M30 76q-10 4-12 14M90 76q10-2 10-12" stroke="#d99a42" stroke-width="5" fill="none" stroke-linecap="round"/>
+       <path d="M44 71l10-4M76 71l-10-4" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>
+       ${d(50, 78, 3)}${d(70, 78, 3)}<path d="M55 90q5-3 10 0" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+       <path d="M94 46q5 9 0 13q-5-4 0-13z" fill="#7cc2c7"/>`) },
+
+  { name: '食材の仲間', desc: '卵や牛乳パックがキャラクターに。空のときは空のお皿を見つめる卵、困ったときは首をかしげる牛乳', empty: svg(
+      `<circle cx="60" cy="58" r="48" fill="#fff3c4"/>${SHADOW()}
+       <ellipse cx="60" cy="96" rx="40" ry="8" fill="#fff" stroke="#e6dcc8" stroke-width="3"/><ellipse cx="60" cy="95" rx="26" ry="4" fill="#f4efe4"/>
+       <path d="M86 92c-10 0-14-10-14-20s6-24 14-24 14 14 14 24-4 20-14 20z" fill="#fffaf0" stroke="#e6dcc8" stroke-width="2.5"/>
+       ${d(81, 72, 2)}${d(90, 72, 2)}<path d="M84 79q1.5 1.5 3 0" stroke="${K}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+       <circle cx="78" cy="78" r="2.6" fill="#f7a7ad" opacity=".7"/><circle cx="94" cy="78" r="2.6" fill="#f7a7ad" opacity=".7"/>`),
+    trouble: svg(
+      `<circle cx="60" cy="58" r="48" fill="#e6f0f1"/>${SHADOW()}
+       <g transform="rotate(-12 60 70)"><path d="M40 40h40v62H40z" fill="#fff" stroke="#cfdfe0" stroke-width="2.5"/><path d="M40 40l8-14h24l8 14z" fill="#7cc2c7"/><path d="M48 26h24v-6H48z" fill="#5fa9ae"/>
+       <rect x="40" y="76" width="40" height="14" fill="#cfe6e7"/>
+       ${d(52, 60)}${d(68, 60)}<path d="M56 68q4-3 8 0" stroke="${K}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+       <text x="92" y="44" font-size="24" font-weight="800" fill="#f0a43a" font-family="M PLUS Rounded 1c">?</text>`) },
+
+  { name: '幾何学ミニマル', desc: '丸・四角・線だけで構成した、余白の多い案。大人っぽく、どの画面にも邪魔をしない', empty: svg(
+      `<circle cx="60" cy="62" r="34" fill="none" stroke="#e6dcc8" stroke-width="6"/><circle cx="60" cy="62" r="20" fill="none" stroke="#e6dcc8" stroke-width="3"/>
+       <path d="M18 30v34M14 30v12q0 6 4 6t4-6V30" stroke="#c9bd9f" stroke-width="3" fill="none" stroke-linecap="round"/>
+       <path d="M102 30v34" stroke="#c9bd9f" stroke-width="3" stroke-linecap="round"/><ellipse cx="102" cy="34" rx="5" ry="8" fill="#c9bd9f"/>
+       <circle cx="86" cy="30" r="5" fill="#f0a43a"/>`),
+    trouble: svg(
+      `<circle cx="60" cy="62" r="34" fill="none" stroke="#e6dcc8" stroke-width="6"/>
+       <rect x="44" y="46" width="32" height="32" rx="4" fill="#f7cfd2" transform="rotate(14 60 62)"/>
+       <path d="M60 50v14" stroke="${K}" stroke-width="4" stroke-linecap="round"/>${d(60, 73, 2.8)}
+       <circle cx="92" cy="28" r="5" fill="#7cc2c7"/>`) },
+
+  { name: 'ずらし刷り', desc: '色の面と線を少しずらして重ねる、版画のような案。タブのアイコンの「ずらし刷り」とも合う', empty: svg(
+      `<g opacity=".9"><path d="M26 60h76l-8 38a5 5 0 0 1-5 4H39a5 5 0 0 1-5-4z" fill="#f7cfd2"/><path d="M42 60q20-30 40 0" stroke="#f7cfd2" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+       <g transform="translate(-6 -5)" fill="none" stroke="#4f8f95" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 60h76l-8 38a5 5 0 0 1-5 4H39a5 5 0 0 1-5-4z"/><path d="M42 60q20-30 40 0"/><path d="M50 78h28"/></g>
+       <circle cx="96" cy="30" r="8" fill="#f8c457"/>`),
+    trouble: svg(
+      `<g opacity=".9"><path d="M34 46h56l-5 54a5 5 0 0 1-5 4H44a5 5 0 0 1-5-4z" fill="#f8c457"/></g>
+       <g transform="translate(-6 -5)" fill="none" stroke="#c4606e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 46h56l-5 54a5 5 0 0 1-5 4H44a5 5 0 0 1-5-4z"/><path d="M48 50V40a14 14 0 0 1 28 0v10"/><path d="M53 86q9-6 18 0"/></g>
+       <g transform="translate(-6 -5)">${d(54, 72, 2.8, '#c4606e')}${d(70, 72, 2.8, '#c4606e')}</g>
+       <path d="M96 22q0-8 8-8t8 8q0 6-8 9v5" stroke="#4f8f95" stroke-width="3.5" fill="none" stroke-linecap="round"/>${d(104, 44, 2.4, '#4f8f95')}`) },
+
+  { name: '台所の風景', desc: '窓のある台所の一場面として描く案。空のときは空っぽの棚、困ったときは雨の窓', empty: svg(
+      `<rect x="8" y="10" width="104" height="100" rx="14" fill="#fdf6ea"/>
+       <rect x="62" y="20" width="38" height="34" rx="4" fill="#dcecef" stroke="#c9bd9f" stroke-width="2.5"/><path d="M81 20v34M62 37h38" stroke="#c9bd9f" stroke-width="2"/>
+       <path d="M60 20q-6 18 2 34" fill="#f7cfd2"/><circle cx="92" cy="28" r="4" fill="#fff"/>
+       <path d="M16 70h88M16 96h88" stroke="#c9a27a" stroke-width="5" stroke-linecap="round"/>
+       <path d="M26 60h12v10H26z" fill="none" stroke="#c9bd9f" stroke-width="2.5" stroke-dasharray="3 3"/>
+       <path d="M76 84h10v12H76z" fill="none" stroke="#c9bd9f" stroke-width="2.5" stroke-dasharray="3 3"/>
+       <path d="M44 86q4-6 10-2" stroke="#8cc08a" stroke-width="3" fill="none" stroke-linecap="round"/>`),
+    trouble: svg(
+      `<rect x="8" y="10" width="104" height="100" rx="14" fill="#eef3f4"/>
+       <rect x="24" y="22" width="72" height="60" rx="6" fill="#cfdfe3" stroke="#a9bfc4" stroke-width="3"/><path d="M60 22v60M24 52h72" stroke="#a9bfc4" stroke-width="2.5"/>
+       <path d="M36 40a8 8 0 0 1 2-14 12 12 0 0 1 22-2 8 8 0 0 1 4 16z" fill="#fff"/>
+       <path d="M38 48l-2 6M48 46l-2 6M58 48l-2 6M72 60l-2 6M82 58l-2 6M76 70l-2 6" stroke="#7cc2c7" stroke-width="2.6" stroke-linecap="round"/>
+       <path d="M18 92h84" stroke="#c9a27a" stroke-width="5" stroke-linecap="round"/><rect x="74" y="80" width="12" height="12" rx="3" fill="#f0b25a"/>`) },
+
+  { name: '吹き出し', desc: '大きな吹き出しに、ひとことと小さなアイコンを入れる案。言葉で伝わるので、場面ごとの違いも分かりやすい', empty: svg(
+      `<path d="M14 24h92a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10H50l-16 16v-16H14A10 10 0 0 1 4 74V34a10 10 0 0 1 10-10z" fill="#fff3c4"/>
+       <text x="60" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="${K}" font-family="M PLUS Rounded 1c">からっぽ！</text>
+       <g transform="translate(86 86)" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M0 6h20l-2 10H2z" fill="#fff"/><path d="M5 6q5-8 10 0"/></g>`),
+    trouble: svg(
+      `<path d="M14 24h92a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10H50l-16 16v-16H14A10 10 0 0 1 4 74V34a10 10 0 0 1 10-10z" fill="#f7cfd2"/>
+       <text x="60" y="60" text-anchor="middle" font-size="16" font-weight="800" fill="${K}" font-family="M PLUS Rounded 1c">あれれ？</text>
+       <g transform="translate(86 84)" fill="none" stroke="${K}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h18l-2 16H4z" fill="#e9c99f"/><path d="M7 6V3a4 4 0 0 1 8 0v3"/></g>`) },
+];
+
+document.getElementById('grid').innerHTML = sets.map((s, i) => `
+  <div class="card"><h2><span class="no">${i + 1}</span>${s.name}</h2><p class="desc">${s.desc}</p>
+    <div class="pair">
+      <div class="scene"><div class="pic">${s.empty}</div><b>空のとき</b><small>お買い物リストは空です</small></div>
+      <div class="scene"><div class="pic">${s.trouble}</div><b>困ったとき</b><small>読み込めませんでした</small></div>
+    </div></div>`).join('');
+</script>
+</body>
+</html>
