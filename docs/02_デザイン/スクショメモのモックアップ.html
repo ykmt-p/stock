@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スクショメモのモックアップ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; --blue:rgb(202,226,227); --pink:rgb(247,206,208); --red:rgb(203,50,51); --btn:#3a777d; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:380px;max-width:100%;background:#fff;border-radius:16px;padding:20px;font-size:14px}
+  .panel h2{font-size:16px;margin:18px 0 6px}.panel h2:first-child{margin-top:0}
+  .panel ul{padding-left:18px}
+  .panel button{font:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer}
+  .panel button.on{background:var(--band);border-color:#c9bd93;font-weight:700}
+  .phone{width:375px;max-width:100%;height:760px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{position:absolute;inset:0 0 64px 0;overflow-y:auto;padding:16px 16px 90px}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:#fffdf9;border-top:1px solid var(--line);display:grid;padding-top:6px}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:10.5px;color:var(--sub);background:none;border:none;cursor:pointer}
+  .tabbar button.on{color:var(--text);font-weight:700}
+  .tabbar svg{width:25px;height:25px}
+  .tabbar .acc{opacity:0}.tabbar .on .acc{opacity:1}
+  .top{display:flex;align-items:center;justify-content:space-between;min-height:36px}
+  .logo{font-weight:800;font-size:20px;letter-spacing:.2em}
+  .pill{border:none;background:var(--band);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}
+  .crumb{font-size:12px;color:var(--sub)}
+  h1{font-size:20px;text-align:center;margin:4px 0 12px}
+  .home-h{font-size:20px;margin:18px 0 6px}
+  .add-memo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:2px dashed #cdbf9f;background:#fff;border-radius:14px;padding:14px;font:inherit;font-size:15px;font-weight:700;color:var(--text);cursor:pointer}
+  .add-memo svg{width:22px;height:22px}
+  .hint{font-size:12px;color:var(--sub);text-align:center;margin:6px 0 10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .memo{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:inherit;padding:0}
+  .memo img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#f4efe4}
+  .memo .cap{padding:6px 10px 8px}
+  .memo b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .memo small{font-size:11px;color:var(--sub)}
+  .empty{text-align:center;padding:30px 10px;color:var(--sub);font-size:14px}
+  .empty img{width:110px}
+  .home-memo{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;cursor:pointer}
+  .home-memo .thumbs{display:flex;gap:4px}
+  .home-memo .thumbs img{width:34px;height:44px;object-fit:cover;border-radius:6px}
+  .row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 9px 9px 14px;margin-bottom:7px;font-size:15px}
+  .buy{border:none;border-radius:999px;background:var(--btn);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:6px 14px}
+  .shop{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;margin:14px 0 7px}
+  .shop i{width:13px;height:13px;border-radius:4px;background:#fff3c4;border:1px solid #d8ccb4}
+  /* 大きく表示 */
+  .viewer{position:absolute;inset:0;background:rgba(43,38,32,.92);display:none;flex-direction:column;z-index:5}
+  .viewer.show{display:flex}
+  .viewer .bar{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px;color:#fff}
+  .viewer .bar b{font-size:15px}
+  .viewer .bar button{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .viewer .img{flex:1;display:grid;place-items:center;padding:6px 10px;overflow:auto}
+  .viewer .img img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+  .viewer .foot{display:flex;gap:8px;padding:10px 14px 18px}
+  .viewer .foot button{flex:1;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+  .viewer .edit{background:#fff;color:var(--text)} .viewer .del{background:var(--red);color:#fff}
+  /* 追加の画面 */
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:16px;box-shadow:0 -6px 20px rgba(0,0,0,.12);transform:translateY(105%);transition:.25s;z-index:6}
+  .sheet.show{transform:none}
+  .sheet h2{font-size:16px;margin-bottom:8px}
+  .sheet .preview{width:110px;aspect-ratio:3/4;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block;margin:0 auto 10px;background:#f4efe4}
+  .sheet label{font-size:12px;color:var(--sub)}
+  .sheet input[type=text]{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:2px 0 10px}
+  .sheet .btns{display:flex;gap:8px}
+  .sheet .btns button{flex:1;border:none;border-radius:12px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+  .sheet .save{background:var(--btn);color:#fff}.sheet .cancel{background:var(--band)}
+  .sheet .note{font-size:11px;color:var(--sub);margin-top:8px;text-align:center}
+  .toast{position:absolute;left:12px;right:12px;bottom:76px;background:#3b3329;color:#fff;border-radius:12px;padding:11px 14px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:7}
+  .toast.show{opacity:1}
+  dialog{margin:auto;border:none;border-radius:14px;padding:18px;width:300px;font:inherit;font-size:14px;color:var(--text)}
+  dialog::backdrop{background:#0006}
+  dialog .b{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  dialog button{border:none;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;background:var(--band)}
+  dialog .danger{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone">
+    <div class="screen" id="screen"></div>
+    <div class="tabbar" id="tabbar"></div>
+    <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="メモを大きく表示">
+      <div class="bar"><b id="vTitle"></b><button type="button" id="vClose">閉じる</button></div>
+      <div class="img"><img id="vImg" alt=""></div>
+      <div class="foot"><button type="button" class="edit" id="vEdit">題名を変える</button><button type="button" class="del" id="vDel">削除</button></div>
+    </div>
+    <div class="sheet" id="sheet" role="dialog" aria-label="メモを追加">
+      <h2 id="sheetTitle">メモを追加</h2>
+      <img class="preview" id="sPrev" alt="">
+      <label for="sName">題名（なくてもかまいません）</label>
+      <input type="text" id="sName" placeholder="例：肉じゃがのレシピ" maxlength="40">
+      <div class="btns"><button type="button" class="cancel" id="sCancel">やめる</button><button type="button" class="save" id="sSave">保存</button></div>
+      <p class="note">画像は表示に十分な大きさに縮めて保存します</p>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>スクショメモの見た目と動きのモックアップです。レシピやチラシのスクショを保存し、家族で見られるようにするだけのシンプルな機能です。保存はされず、再読み込みで元に戻ります。</p>
+    <h2>メモ画面への行き方（2案）</h2>
+    <div id="navModes">
+      <button data-nav="tab" class="on">A. タブに「メモ」を足す（5つ）</button>
+      <button data-nav="home">B. ホームから行く（タブは4つのまま）</button>
+    </div>
+    <h2>状態を切り替える</h2>
+    <div id="modes"><button data-mode="some" class="on">メモがある</button><button data-mode="none">メモがない</button></div>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>「スクショを追加」→ iPhone の写真やカメラから選ぶ（この資料ではパソコンの画像も選べます）→ 題名を付けて保存</li>
+      <li>メモを押すと大きく表示。指2本で拡大できる想定</li>
+      <li>大きく表示した画面から、題名を変える・削除（確認あり）</li>
+      <li>B の行き方では、ホームの下に最近のメモが小さく並ぶ</li>
+    </ul>
+    <h2>作るときに決めること（今は決めなくてかまいません）</h2>
+    <ul style="font-size:13px">
+      <li>題名を付けるか（この資料では付けられる・なくてもよい形）</li>
+      <li>保存するときに縮める大きさ、保存できる枚数の上限</li>
+      <li>行き方は A か B か</li>
+      <li>古いメモを自動で消すか</li>
+      <li>画像の置き場所は Cloudflare R2（家族だけが見られるよう Access で守る）</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+// 例のメモ（すべてこの資料のために描いた絵）
+const sample = (title, color, lines) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <rect width="300" height="400" fill="#fff"/><rect width="300" height="90" fill="${color}"/>
+  <text x="20" y="55" font-size="26" font-weight="700" fill="#443322" font-family="sans-serif">${title}</text>
+  ${lines.map((l, i) => `<text x="24" y="${130 + i * 34}" font-size="17" fill="#5a4b39" font-family="sans-serif">・${l}</text>`).join('')}
+  <rect x="20" y="${140 + lines.length * 34}" width="260" height="${220 - lines.length * 20}" rx="10" fill="#f4efe4"/></svg>`);
+const seed = () => [
+  { id: 4, title: '肉じゃがのレシピ', date: '11/28', src: sample('肉じゃが', 'rgb(247,206,208)', ['じゃがいも 3個', '玉ねぎ 1個', '牛肉 200g', 'しょうゆ・みりん']) },
+  { id: 3, title: 'スーパーのチラシ', date: '11/27', src: sample('特売のお知らせ', '#fff3c4', ['卵 10個 198円', '豆腐 3連 98円', '牛乳 1L 178円']) },
+  { id: 2, title: '', date: '11/25', src: sample('週末の買い出し', 'rgb(202,226,227)', ['キャンプの食材', '炭', '紙皿']) },
+  { id: 1, title: 'カレーのレシピ', date: '11/20', src: sample('チキンカレー', '#dcefd9', ['鶏もも肉 300g', 'にんじん 1本', 'カレールー']) },
+];
+let memos = seed(), view = 'home', nav = 'tab', pending = null, current = null, nextId = 10;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ICON = {
+  home: ['<circle class="acc" cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/>', '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>'],
+  buy: ['<circle class="acc" cx="15.5" cy="9" r="6.2" fill="rgb(202,226,227)" stroke="none"/>', '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>'],
+  stock: ['<circle class="acc" cx="15.5" cy="8.5" r="6.2" fill="rgb(247,206,208)" stroke="none"/>', '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>'],
+  memo: ['<circle class="acc" cx="15.5" cy="8.5" r="6.2" fill="#dcefd9" stroke="none"/>', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9.5" cy="9.5" r="1.6"/><path d="M5 18l5-5 3 3 2-2 4 4"/>'],
+  all: ['<circle class="acc" cx="15.5" cy="9" r="6.2" fill="#f8c457" fill-opacity=".8" stroke="none"/>', '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>'],
+};
+const LABEL = { home: 'ホーム', buy: '買い物', stock: 'ストック', memo: 'メモ', all: '一覧表' };
+const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k][0]}${ICON[k][1]}</svg>`;
+const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+const emptyArt = `<svg viewBox="0 0 100 100"><circle cx="62" cy="40" r="20" fill="#dcefd9"/><rect x="26" y="30" width="44" height="44" rx="7" fill="none" stroke="#4a3b2c" stroke-width="2.6"/><circle cx="40" cy="45" r="4" fill="none" stroke="#4a3b2c" stroke-width="2.6"/><path d="M29 69l12-12 8 8 6-6 12 12" fill="none" stroke="#4a3b2c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+
+function tabs() {
+  const list = nav === 'tab' ? ['home', 'buy', 'stock', 'memo', 'all'] : ['home', 'buy', 'stock', 'all'];
+  $('#tabbar').style.gridTemplateColumns = `repeat(${list.length},1fr)`;
+  $('#tabbar').innerHTML = list.map((k) => `<button type="button" data-go="${k}" class="${view === k ? 'on' : ''}">${svg(k)}${LABEL[k]}</button>`).join('');
+}
+
+function memoGrid() {
+  return memos.length
+    ? `<div class="grid">${memos.map((m) => `<button type="button" class="memo" data-open="${m.id}"><img src="${m.src}" alt=""><div class="cap"><b>${m.title ? esc(m.title) : '（題名なし）'}</b><small>${m.date}</small></div></button>`).join('')}</div>`
+    : `<div class="empty"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(emptyArt)}" alt=""><p>メモはまだありません</p><p style="font-size:12px">レシピやチラシのスクショを保存できます</p></div>`;
+}
+
+function render() {
+  tabs();
+  if (view === 'memo') {
+    $('#screen').innerHTML = `${nav === 'home' ? '<div class="crumb">ホーム › メモ</div>' : ''}<h1>メモ</h1>
+      <button type="button" class="add-memo" id="addMemo">${plus}スクショを追加</button>
+      <p class="hint">保存したメモは家族全員で見られます（${memos.length}件）</p>${memoGrid()}`;
+  } else if (view === 'home') {
+    $('#screen').innerHTML = `<div class="top"><span class="logo">STOCK</span><button class="pill">使い方 ▼</button></div>
+      <h2 class="home-h">買うもの 3件</h2>
+      <div class="shop"><i></i>スーパー<small style="font-weight:400;color:var(--sub)">2件</small></div>
+      <div class="row"><span>卵</span><button class="buy">買った</button></div><div class="row"><span>豆腐</span><button class="buy">買った</button></div>
+      <div class="shop"><i style="background:rgb(202,226,227)"></i>お店の指定なし<small style="font-weight:400;color:var(--sub)">1件</small></div>
+      <div class="row"><span>牛乳</span><button class="buy">買った</button></div>
+      ${nav === 'home' ? `<button type="button" class="home-memo" data-go="memo" style="width:100%;font:inherit;color:inherit;text-align:left"><span><b style="font-size:14px">メモ</b><br><small style="color:var(--sub);font-size:12px">${memos.length}件・最近のスクショ</small></span><span class="thumbs">${memos.slice(0, 3).map((m) => `<img src="${m.src}" alt="">`).join('')}</span></button>` : ''}
+      <p style="text-align:center;font-size:11px;color:var(--sub);margin-top:16px">（ホームのほかの部分は今のまま）</p>`;
+  } else {
+    $('#screen').innerHTML = `<h1>${LABEL[view]}</h1><p class="hint">（この資料ではメモ以外の画面は省略しています）</p>`;
+  }
+}
+
+let timer;
+const toast = (msg) => { $('#toast').textContent = msg; $('#toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('#toast').classList.remove('show'), 2500); };
+
+// 追加：画像を選ぶ → 題名を付けて保存
+const openSheet = (src, title = '', edit = false) => {
+  $('#sPrev').src = src; $('#sName').value = title; $('#sheetTitle').textContent = edit ? '題名を変える' : 'メモを追加';
+  $('#sheet').classList.add('show'); $('#sName').focus();
+};
+$('#file').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { pending = { src: r.result }; openSheet(r.result); }; r.readAsDataURL(f); e.target.value = '';
+});
+$('#sCancel').onclick = () => { $('#sheet').classList.remove('show'); pending = null; };
+$('#sSave').onclick = () => {
+  const title = $('#sName').value.trim();
+  if (pending) { memos.unshift({ id: nextId++, title, date: '11/28', src: pending.src }); toast('メモを保存しました'); }
+  else if (current) { current.title = title; $('#vTitle').textContent = title || '（題名なし）'; toast('題名を変えました'); }
+  pending = null; $('#sheet').classList.remove('show'); render();
+};
+
+// 大きく表示
+const openViewer = (m) => { current = m; $('#vTitle').textContent = m.title || '（題名なし）'; $('#vImg').src = m.src; $('#viewer').classList.add('show'); $('#vClose').focus(); };
+$('#vClose').onclick = () => { $('#viewer').classList.remove('show'); current = null; };
+$('#vEdit').onclick = () => openSheet(current.src, current.title, true);
+$('#vDel').onclick = () => $('#confirm').showModal();
+
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go) { view = go.dataset.go; render(); return; }
+  if (e.target.closest('#addMemo')) { $('#file').click(); return; }
+  const o = e.target.closest('[data-open]'); if (o) openViewer(memos.find((m) => m.id === +o.dataset.open));
+});
+document.querySelectorAll('#navModes button').forEach((b) => b.onclick = () => { nav = b.dataset.nav; document.querySelectorAll('#navModes button').forEach((x) => x.classList.toggle('on', x === b)); view = nav === 'tab' ? 'memo' : 'home'; render(); });
+document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => { memos = b.dataset.mode === 'none' ? [] : seed(); document.querySelectorAll('#modes button').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+view = 'memo'; render();
+</script>
+<dialog id="confirm"><p>このメモを削除します。元に戻せません。</p><div class="b"><button id="cNo">やめる</button><button class="danger" id="cYes">削除する</button></div></dialog>
+<script>
+document.getElementById('cNo').onclick = () => document.getElementById('confirm').close();
+document.getElementById('cYes').onclick = () => {
+  document.getElementById('confirm').close();
+  memos = memos.filter((m) => m !== current); document.getElementById('viewer').classList.remove('show'); current = null; render(); toast('メモを削除しました');
+};
+</script>
+</body>
+</html>
