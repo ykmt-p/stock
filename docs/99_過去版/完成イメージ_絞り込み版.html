@@ -142,7 +142,7 @@
 </div>
 
 <script>
-const IMG = '../../public/images/';
+const IMG = '../画像/';
 const seed = () => [
   {id:1,name:'牛乳',store:'',status:'buy'},
   {id:2,name:'トイレットペーパー',store:'',status:'buy'},
@@ -240,10 +240,10 @@ function homeView(){
         <li>買えるお店が限られるものは、お店も一緒にメモ</li></ol>` : ''}</div>
     <button class="all-btn" data-go="all">一 覧 表</button>
     <div class="cards">
-      <button class="bigcard" data-go="buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト"><span class="count">${nb} 件</span></button>
-      <button class="bigcard" data-go="stock"><img src="${IMG}inventoryList.png" alt="ストックリスト"><span class="count">${ns} 件</span></button>
+      <button class="bigcard" data-go="buy"><img src="${IMG}basket.svg" alt="お買い物リスト"><span class="count">${nb} 件</span></button>
+      <button class="bigcard" data-go="stock"><img src="${IMG}box.svg" alt="ストックリスト"><span class="count">${ns} 件</span></button>
     </div>
-    <p class="foot">イラスト: しぐれに</p>`;
+    `;
 }
 
 // 検索: NFKC → 小文字 → カタカナをひらがなに。空白区切りの語がすべて品名かお店に含まれるもの
@@ -276,7 +276,7 @@ function listArea(status){
   const all = items.filter(x => x.status === status);
   const q = draft.name.trim();
   const action = status === 'buy' ? '買った' : '使い切った';
-  if (!all.length && !q) return `<div class="empty"><img src="${IMG}emptyList.png" alt=""><p>${LABEL[status]}は空です</p></div>`;
+  if (!all.length && !q) return `<div class="empty"><img src="${IMG}basket.svg" alt=""><p>${LABEL[status]}は空です</p></div>`;
   const list = q ? all.filter(x => matches(x, q)) : all;
   let head = q ? `<p class="count">${all.length} 件中 ${list.length} 件</p>` : `<p class="hint">タップすると「${action}」として${status === 'buy' ? 'ストック' : 'お買い物リスト'}へ移ります</p>`;
   if (q && !list.length){
@@ -305,7 +305,7 @@ function listView(status){
 let selected = new Set();
 const MAXSEL = 100;
 function allArea(){
-  if (!items.length) return `<div class="empty"><img src="${IMG}emptyList.png" alt=""><p>まだ何も登録されていません</p></div>`;
+  if (!items.length) return `<div class="empty"><img src="${IMG}basket.svg" alt=""><p>まだ何も登録されていません</p></div>`;
   const q = allQuery.trim();
   const list = q ? items.filter(x => matches(x, q)) : items;
   const shown = new Set(list.map(x => x.id));
@@ -326,7 +326,7 @@ function allView(){
 }
 
 function notMemberView(){
-  return `${header()}<div class="notice"><img src="${IMG}emptyList.png" alt="">
+  return `${header()}<div class="notice"><img src="${IMG}cloud.svg" alt="">
     <p><b>このアカウントは家族として登録されていません</b></p>
     <p style="font-size:13px;color:var(--sub)">ログイン中: someone@example.com<br>登録してもらってから、もう一度開いてください。</p></div>`;
 }

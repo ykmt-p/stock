@@ -1,4 +1,5 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
+import { groupByStore, storeColorIndex } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
 import { request, type ApiResult } from './api';
 
@@ -218,12 +219,14 @@ const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: (
 
 // ---- 操作 ----
 
+const focusFallbackKey = () => (state.view === 'home' ? 'homeHeading' : 'fName');
+
 const nextFocusKey = (id: number): string => {
   const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-move]')];
   const i = btns.findIndex((b) => b.dataset.move === String(id));
   // 処理中で押せない行にはフォーカスを移せないので飛ばす
   const next = btns.slice(i + 1).find((b) => !b.disabled) ?? btns.slice(0, Math.max(i, 0)).reverse().find((b) => !b.disabled);
-  return next ? `move-${next.dataset.move}` : 'fName';
+  return next ? `move-${next.dataset.move}` : focusFallbackKey();
 };
 
 const setStatus = (id: number, to: Status, undoable: boolean) => {
@@ -256,7 +259,7 @@ const setStatus = (id: number, to: Status, undoable: boolean) => {
       render();
       if (opId !== lastOpId) return;
       if (undoable) {
-        showToast(`「${r.data.item.name}」を${LABEL[to]}へ移しました`, { undo: () => setStatus(id, from, false) });
+        showToast(`「${r.data.item.name}」を${LABEL[to]}に入れました`, { undo: () => setStatus(id, from, false) });
       } else {
         showToast(`「${r.data.item.name}」を元に戻しました`);
       }
@@ -311,7 +314,7 @@ const addItem = async (status: Status) => {
       if (opId !== lastOpId) return;
       if (created) showToast(`「${item.name}」を追加しました`);
       else if (beforeStatus === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
-      else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
+      else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}に入れました`);
       return;
     }
     if (r.kind === 'error' && r.code !== 'not_member') {
@@ -396,8 +399,12 @@ const deleteSelected = () => {
 // ---- 画面 ----
 
 const IMG = '/images/';
+// お店の印の色。「お店の指定なし」は水色に固定し、ほかはお店の比較用の値から3色のどれかに決める
+const STORE_COLORS = ['var(--yellow)', 'var(--pink)', 'var(--green)'];
 
-const header = () => `<div class="band"><img src="${IMG}logo.png" alt="STOCK" width="797" height="134"></div>`;
+const logo = () => '<div class="logo">STOCK</div>';
+const header = () => `<div class="top">${logo()}</div>`;
+const emptyArt = `<img src="${IMG}empty-basket.svg" alt="" width="120" height="120">`;
 const crumb = (title: string) => `<div class="crumb"><a href="#home">ホーム</a> › ${title}</div>`;
 const staleBanner = () =>
   state.stale
@@ -406,43 +413,64 @@ const staleBanner = () =>
 const nameAndStore = (x: Item) =>
   `<span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span>`;
 
+const howtoBlock = () => `
+    <ol id="howtoBody" class="howto" ${state.howtoOpen ? '' : 'hidden'}>
+      <li>ストックリストに家にあるものを入れる</li>
+      <li>お買い物リストに家にないものを入れる</li>
+      <li>買ったら、ホームかお買い物リストで「買った」 → ストックリストへ</li>
+      <li>使い切ったら、ストックリストの品物をタップ → お買い物リストへ</li>
+      <li>いらなくなったら一覧表から削除</li>
+      <li>買えるお店が限られるものは、お店も一緒にメモ</li>
+    </ol>`;
+
+const homeRow = (x: Item) => {
+  const busy = isBusy(x);
+  return `<li class="home-row"><span class="nm">${esc(x.name)}</span>
+    <button type="button" class="buy-btn" data-move="${x.id}" data-focus="move-${x.id}" ${busy ? 'disabled aria-busy="true"' : ''}
+      aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「買った」にしてストックリストに入れる">${busy ? '処理中' : '買った'}</button></li>`;
+};
+
 const homeView = () => {
-  const nb = state.items.filter((x) => x.status === 'buy').length;
-  const ns = state.items.filter((x) => x.status === 'stock').length;
-  return `${header()}
+  const buy = state.items.filter((x) => x.status === 'buy');
+  const ns = state.items.length - buy.length;
+  const groups = groupByStore(buy);
+  return `<div class="top">${logo()}
+      <button type="button" class="pill" data-action="howto" data-focus="howto" aria-expanded="${state.howtoOpen}" aria-controls="howtoBody">使い方 ${state.howtoOpen ? '▲' : '▼'}</button></div>
+    ${howtoBlock()}
     ${staleBanner()}
-    <div class="howto">
-      <button type="button" class="pill" data-action="howto" data-focus="howto" aria-expanded="${state.howtoOpen}" aria-controls="howtoBody">使い方 ${state.howtoOpen ? '▲' : '▼'}</button>
-      <ol id="howtoBody" ${state.howtoOpen ? '' : 'hidden'}>
-        <li>ストックリストに家にあるものを入れる</li>
-        <li>お買い物リストに家にないものを入れる</li>
-        <li>買ったら、お買い物リストの品物をタップ → ストックリストへ</li>
-        <li>使い切ったら、ストックリストの品物をタップ → お買い物リストへ</li>
-        <li>いらなくなったら一覧表から削除</li>
-        <li>買えるお店が限られるものは、お店も一緒にメモ</li>
-      </ol>
+    <h1 class="home-h" id="homeHeading" data-focus="homeHeading" tabindex="-1">買うもの ${buy.length}件</h1>
+    ${
+      buy.length
+        ? `<p class="hint home-hint">「買った」を押すと、品物がストックリストに入ります</p>
+      ${groups
+        .map((g) => {
+          const color = g.key === null ? 'var(--blue)' : STORE_COLORS[storeColorIndex(g.key, STORE_COLORS.length)];
+          return `<section class="shop-group"><h2 class="shop"><i style="background:${color}"></i>${esc(g.name)}<small>${g.items.length}件</small></h2>
+            <ul class="home-items">${g.items.map(homeRow).join('')}</ul></section>`;
+        })
+        .join('')}`
+        : `<div class="empty home-empty">${emptyArt}<p><b>買うものはありません</b></p><p class="small">お買い物リストで追加できます</p><a class="to-buy" href="#buy">お買い物リストへ</a></div>`
+    }
+    <div class="home-cards">
+      <a class="home-card stock" href="#stock"><small>ストック</small><b>${ns}件</b></a>
+      <a class="home-card all" href="#all"><small>一覧表</small><b>${state.items.length}件</b></a>
     </div>
-    <a class="all-btn" href="#all">一覧表</a>
-    <div class="cards">
-      <a class="bigcard" href="#buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト" width="400" height="400">${nb}件</a>
-      <a class="bigcard" href="#stock"><img src="${IMG}inventoryList.png" alt="ストックリスト" width="400" height="400">${ns}件</a>
-    </div>
-    <p class="foot">${state.me ? `${esc(state.me.householdName)}・${esc(state.me.displayName)} さん<br>` : ''}イラスト: <a href="https://www.shigureni.com/" target="_blank" rel="noopener">しぐれに</a></p>`;
+    ${state.me ? `<p class="foot">${esc(state.me.householdName)}・${esc(state.me.displayName)} さん</p>` : ''}`;
 };
 
 const rowButton = (x: Item, status: Status) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
             ${isBusy(x) ? 'disabled aria-busy="true"' : ''}
-            aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「${ACTION[status]}」として${LABEL[status === 'buy' ? 'stock' : 'buy']}へ移す">
+            aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「${ACTION[status]}」にして${LABEL[status === 'buy' ? 'stock' : 'buy']}に入れる">
             ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
 
 // 下の一覧は絞り込まず全部見せる
 const listArea = (status: Status) => {
   const all = state.items.filter((x) => x.status === status);
   if (!all.length) {
-    return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>${LABEL[status]}は空です</p></div>`;
+    return `${staleBanner()}<div class="empty">${emptyArt}<p>${LABEL[status]}は空です</p></div>`;
   }
   const otherName = LABEL[status === 'buy' ? 'stock' : 'buy'];
-  return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」として${otherName}へ移ります</p>
+  return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」になり、品物が${otherName}に入ります</p>
     <ul class="items">${all.map((x) => rowButton(x, status)).join('')}</ul>`;
 };
 
@@ -478,7 +506,7 @@ const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]
 
 const allArea = () => {
   if (!state.items.length) {
-    return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>まだ何も登録されていません</p></div>`;
+    return `${staleBanner()}<div class="empty">${emptyArt}<p>まだ何も登録されていません</p></div>`;
   }
   const n = state.selected.size;
   return `${staleBanner()}
@@ -519,7 +547,7 @@ const syncForm = () => {
 };
 
 const noticeView = (title: string, body: string, button?: { action: string; label: string }) =>
-  `${header()}<div class="notice" role="alert"><img src="${IMG}emptyList.png" alt="" width="531" height="532">
+  `${header()}<div class="notice" role="alert"><img src="${IMG}trouble-cloud.svg" alt="" width="120" height="120">
     <p><b>${title}</b></p><p class="small">${body}</p>
     ${button ? `<button type="button" class="pill" data-action="${button.action}">${button.label}</button>` : ''}</div>`;
 
@@ -528,7 +556,9 @@ const captureFocus = () => {
   const key = el?.dataset?.focus;
   if (!key) return null;
   const input = el instanceof HTMLInputElement && el.type !== 'checkbox' ? el : null;
-  return { key, start: input?.selectionStart ?? null, end: input?.selectionEnd ?? null };
+  // 行のボタンなら、描き直しで消えたときの代わりの行き先を探せるよう、並び順を覚えておく
+  const order = key.startsWith('move-') ? [...document.querySelectorAll<HTMLElement>('[data-move]')].map((b) => b.dataset.move!) : [];
+  return { key, start: input?.selectionStart ?? null, end: input?.selectionEnd ?? null, order };
 };
 
 const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
@@ -536,6 +566,16 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   let el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
   // 描き直しで候補や行が消えたら、品名の欄（一覧表では検索欄）へ戻す
   if (!el && /^(sug|sel)-/.test(f.key)) el = document.querySelector<HTMLElement>('#fName, #fSearch');
+  // 行が消えたら（家族の操作や読み直しで）、押せる隣の行（次、無ければ前）、それも無ければ見出しか品名の欄へ
+  if (!el && f.key.startsWith('move-')) {
+    const i = f.order.indexOf(f.key.slice(5));
+    const enabled = (id: string) => {
+      const b = document.querySelector<HTMLButtonElement>(`[data-move="${id}"]`);
+      return b && !b.disabled ? b : null;
+    };
+    el = f.order.slice(i + 1).map(enabled).find(Boolean) ?? f.order.slice(0, Math.max(i, 0)).reverse().map(enabled).find(Boolean)
+      ?? document.querySelector<HTMLElement>(`[data-focus="${focusFallbackKey()}"]`);
+  }
   // 同じ要素が残っているなら触らない（変換中の入力でカーソルを動かすと変換が途切れるため）
   if (!el || el === document.activeElement) return;
   if ((el as HTMLButtonElement).disabled) return;
