@@ -1,48 +1,111 @@
-# stock
-個人宅のストック管理用Webアプリ
+# STOCK
 
-![INDEX](https://github.com/ykmt-p/stock/assets/134045320/7ad41cb1-2b38-4bf6-a691-726a960b03cd)
+家にあるもの（ストック）と、買うもの（お買い物リスト）を結びつけて、買い忘れを防ぐ Web アプリ。
+家族で1つのリストを共有し、スマホのホーム画面から使う。
 
-![sample動画](https://github.com/ykmt-p/stock/assets/134045320/15c59d15-9cec-432a-8b87-12349583ffd5)
-![新規登録動画](https://github.com/ykmt-p/stock/assets/134045320/dec78fe4-fa65-4801-bc57-42aacebee56f)
-![Error動画](https://github.com/ykmt-p/stock/assets/134045320/8275f269-8b15-46a3-b0c7-142ee4ac885f)
-## サイト概要
-### テーマ
-買い忘れを防ぐちょっとしたお助けマン
+> Java（Servlet・JSP）＋ MySQL で作った最初の版は、ブランチ [`java-legacy`](https://github.com/ykmt-p/stock/tree/java-legacy) にある。
 
-### テーマを選んだ理由
-共働き家庭が多い中で、お買い物に割ける時間も限られてる昨今。
+## 使い方
 
-そんな状況下での買い忘れは避けたい、、、
+1. ストックリストに、家にあるものを入れる
+2. お買い物リストに、家に無いものを入れる
+3. 買ったら、お買い物リストの品物をタップ → ストックへ移る
+4. 使い切ったら、ストックリストの品物をタップ → お買い物リストへ移る
+5. いらなくなったら、一覧表から削除する
+6. 買えるお店が限られるものは、お店も一緒にメモする
 
-日々の名もなき家事の効率を上げて、できるだけ楽したいという気持ちからこのテーマを選びました。
+タップで移した直後の5秒間は「元に戻す」で取り消せる。
 
-### ターゲットユーザー
-- 時間がない方
-- 無駄を省きたい方
-- うっかり屋さん
-- 大家族の方
-- お家に物が溢れている方
-- 取扱店が限られている商品を愛用している方
+## 構成
 
-### 主な利用シーン
-- お買い物中
-- 何かを使い切った時
-- 家族が使い切った痕跡を発見した時
-- 欲しい商品を知った時
-- このお店でしか買えないのか、、、と思った時
+```
+スマホのブラウザ
+  │
+Cloudflare Access … 許可したメールアドレスだけ通す（メールのワンタイムコードでログイン）
+  │
+Cloudflare Worker（1つ）
+  ├─ /       画面（Vite でビルドした静的ファイル。Workers Static Assets で配信）
+  └─ /api/*  API（Hono）。Access のトークンを検証し、メールアドレスから家族（世帯）を決める
+                │
+                D1（SQLite）
+```
 
-## 設計書
-- [実装機能リスト](https://docs.google.com/spreadsheets/d/1HzOmDYbFp2_mN7ZkdjkmrPM1B2tZ-0MJgT39fVMYIs0/edit?usp=sharing)
-- [テスト仕様書](https://docs.google.com/spreadsheets/d/1ZwdKMizejTt6eolAMczrZISwc80raHWOUq_p83e68Y8/edit?usp=sharing)
-- [テーブル定義書](https://docs.google.com/spreadsheets/d/1JPCqUo2FgefOsNz0V3Wes6wKe3EJEVbx49M5YjBLTZE/edit?usp=sharing)
-- [アプリケーション詳細設計書](https://docs.google.com/spreadsheets/d/1wZzYEpHoPqZm8rnmbVOJ5yQxrFs5U-qtuNe9E054ARk/edit?usp=sharing)
-  
-## 開発環境
-- OS：Mac（M1）
-- 言語：HTML ,CSS ,JavaScript ,Java,SQL
-- IDE：Eclipse
+| 場所 | 中身 |
+|------|------|
+| `src/worker/` | API、認証、CSRF 対策、DB の操作 |
+| `src/web/` | 画面（TypeScript、素の DOM） |
+| `src/shared/` | 画面と API で共有する型と入力の上限 |
+| `public/` | 画像、アイコン、manifest |
+| `migrations/` | D1 のスキーマ |
+| `test/` | API のテスト（Vitest、Workers の実行環境で動く） |
+| `docs/` | プラン、完成イメージ、レビューの記録 |
 
-## 使用素材
-- 画像提供
-- [shigreni free illust](https://www.shigureni.com/)
+## 開発
+
+Node.js 22 以降。
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run db:migrate:local
+npx wrangler d1 execute stock --local --env local --file scripts/seed-local.sql
+npm run dev
+```
+
+http://localhost:8787 で開く。ローカルでは Access が無いため、`.dev.vars` の `DEV_AUTH_EMAIL` の人としてログインしたことになる。
+この仕組みは `ENVIRONMENT=local` のときだけ有効で、本番で `DEV_AUTH_EMAIL` が設定されていると API はエラーを返して動かない。
+
+```bash
+npm test          # API のテスト
+npm run typecheck # 型チェック
+```
+
+## 公開
+
+初回だけ行う。
+
+1. **D1 を作る**
+
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create stock
+   ```
+
+   表示された `database_id` を `wrangler.jsonc` の本番側（上の `d1_databases`）に書く。
+
+2. **スキーマを流して公開する**
+
+   ```bash
+   npm run db:migrate:remote
+   npm run deploy
+   ```
+
+   公開先は `https://stock.<アカウントのサブドメイン>.workers.dev`。
+
+3. **Access を有効にする**（URL を家族に伝える前に必ず行う）
+   - Cloudflare のダッシュボード → Workers & Pages → `stock` → Settings → Domains & Routes → `workers.dev` の「Cloudflare Access」を有効にする
+   - 作られた Access のアプリケーションの Policy で、許可するメールアドレス（家族全員）を登録する
+   - アプリケーションの **Application Audience (AUD) Tag** と、Zero Trust の **チームのドメイン**（`https://<チーム名>.cloudflareaccess.com`）を控え、`wrangler.jsonc` の `ACCESS_AUD` と `ACCESS_TEAM_DOMAIN` に書いて、もう一度 `npm run deploy`
+   - 設定が空のままだと、API は 500 を返して誰も使えない（認証なしでは通さない）
+
+4. **家族を登録する**
+
+   ```bash
+   npx wrangler d1 execute stock --remote --command \
+     "INSERT INTO households (name) VALUES ('わが家');"
+   npx wrangler d1 execute stock --remote --command \
+     "INSERT INTO members (email, household_id, display_name) VALUES ('taro@example.com', 1, 'たろう');"
+   ```
+
+   メールアドレスは小文字で入れる。Access で許可していても、ここに登録が無い人は「家族として登録されていません」と表示される。
+
+以降の更新は `npm run deploy`。スキーマを変えたときは先に `npm run db:migrate:remote`。
+
+### 注意
+
+- iPhone でホーム画面に追加したアプリは、Safari とログインの状態が別になるため、最初に一度ログインし直しが要ることがある
+- 電波が無いときは使えない（オフラインには対応していない）
+
+## 素材
+
+イラスト: [しぐれに](https://www.shigureni.com/)
