@@ -210,3 +210,20 @@ li.flash { background: #fff2c2; transition: background .3s; }
 .logo .logo-ch { width: 42px; height: 34px; }
 .tabbar a .ch { width: 34px; height: 34px; opacity: .6; transition: opacity .2s; }
 .tabbar a[aria-current="page"] .ch { opacity: 1; }
+
+/* 電波が悪いときの表示 */
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.crumb { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.unsent-area { position: relative; display: inline-flex; }
+.unsent { border: none; border-radius: 999px; background: #fbe3b4; color: var(--text); font-size: 12px; font-weight: 700; padding: 3px 10px; cursor: pointer; white-space: nowrap; letter-spacing: 0; }
+.unsent.old { background: var(--red); color: #fff; }
+.unsent-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; width: 240px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  font-size: 13px; font-weight: 400; color: var(--text); letter-spacing: 0; box-shadow: 0 6px 18px rgba(0, 0, 0, .1);
+}
+.crumb .unsent-panel { left: auto; right: 0; }
+.unsent-panel button { margin-top: 6px; border: none; border-radius: 8px; background: var(--band); font-weight: 700; padding: 6px 12px; cursor: pointer; }
+.tag.unsent-tag { margin-left: 6px; background: #fbe3b4; color: var(--text); }
+.banner.offline { background: #fff4dd; color: var(--text); }
+.banner.offline button { border-color: #ecd39b; }

@@ -4,6 +4,10 @@ import { pickSuggestions } from '../shared/search';
 import { pickStoreSuggestions } from '../shared/storeSuggestions';
 import { request, type ApiResult } from './api';
 import { PARADE, drawCharacter, installCharacterSymbols, storeCharacter, type CharacterKey } from './characters';
+import {
+  applyOps, clearStored, dropOp, hasOldOp, loadCachedItems, loadOutbox, newOpId, newTempId, remapTempId, retryDelay,
+  saveCachedItems, saveOutbox, type Op,
+} from './outbox';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
 type Phase = 'loading' | 'ready' | 'expired' | 'notMember' | 'loadFailed';
@@ -17,15 +21,20 @@ const state = {
   phase: 'loading' as Phase,
   me: null as Me | null,
   notMemberEmail: '',
+  // 画面に出す一覧。サーバから分かった最後の状態（base）に、まだ送れていない操作を重ねたもの
   items: [] as Item[],
+  base: [] as Item[],
   view: 'home' as View,
   draft: { name: '', store: '' },
   addError: '',
-  adding: false,
   deleting: false,
+  // 削除の送信中の品物
   pending: new Set<number>(),
-  // 追加の処理中の品名（比較用の値）。まだ id の無い品物への操作を重ねないために使う
-  pendingKeys: new Set<string>(),
+  // 送ろうとして通信できなかった（電波が無い）と分かっている間
+  offline: false,
+  // 開いたときに読み込めず、端末に覚えておいた一覧を出しているときの、その一覧を読み込んだ時刻
+  cachedAt: null as number | null,
+  unsentOpen: false,
   selected: new Set<number>(),
   howtoOpen: false,
   stale: false,
@@ -49,12 +58,42 @@ const viewFromHash = (): View => {
   return VIEWS.includes(h) ? h : 'home';
 };
 
-const sortItems = () => state.items.sort((a, b) => b.seq - a.seq);
 const findItem = (id: number) => state.items.find((x) => x.id === id);
-const putItem = (item: Item) => {
-  state.items = [item, ...state.items.filter((x) => x.id !== item.id)];
-  sortItems();
+
+// ---- 未送信の列 ----
+
+let outbox: Op[] = loadOutbox();
+
+const recompute = () => {
+  state.items = applyOps(state.base, outbox);
+  for (const id of state.selected) if (!findItem(id)) state.selected.delete(id);
 };
+const setOutbox = (ops: Op[]) => {
+  outbox = ops;
+  saveOutbox(ops);
+  recompute();
+};
+const putBase = (item: Item) => {
+  state.base = [item, ...state.base.filter((x) => x.id !== item.id)];
+};
+
+// 電波があれば一瞬で送れるので、そのたびに印が点滅しないよう、少し待っても送れていないときだけ印を出す
+const SHOW_UNSENT_AFTER_MS = 2000;
+const showUnsent = () => outbox.length > 0 && (state.offline || Date.now() - outbox[0]!.createdAt >= SHOW_UNSENT_AFTER_MS);
+const unsentIds = () => {
+  const ids = new Set<number>();
+  for (const op of outbox) {
+    if (op.kind === 'status') ids.add(op.id);
+    else {
+      const key = toNameKey(op.name);
+      const hit = state.items.find((x) => toNameKey(x.name) === key);
+      if (hit) ids.add(hit.id);
+    }
+  }
+  return ids;
+};
+// 削除は元に戻せないので、確実に送れるとき（送れていない操作が無く、電波があるとき）だけにする
+const canDelete = () => outbox.length === 0 && !state.offline;
 
 // ---- 通知 ----
 
@@ -138,7 +177,7 @@ let reloadWanted = false;
 let lastOpId = 0;
 let listRequestId = 0;
 
-const isBusy = (item: Item) => state.pending.has(item.id) || state.pendingKeys.has(toNameKey(item.name));
+const isBusy = (item: Item) => state.pending.has(item.id);
 const BUSY_MESSAGE = 'この品物は処理中です。少し待ってからもう一度お試しください';
 
 const enqueueWrite = (task: () => Promise<void>) => {
@@ -183,24 +222,46 @@ const reload = async (): Promise<void> => {
     else void reload();
     return;
   }
+  clearTimeout(reloadRetryTimer);
   if (r.kind === 'ok') {
-    state.items = r.data.items;
-    sortItems();
-    for (const id of state.selected) if (!findItem(id)) state.selected.delete(id);
+    state.base = r.data.items;
+    saveCachedItems(state.base);
+    recompute();
     state.stale = false;
+    state.offline = false;
+    state.cachedAt = null;
     if (state.phase === 'loading' || state.phase === 'loadFailed') state.phase = 'ready';
-  } else if (r.kind === 'expired') {
+    render();
+    pump();
+    return;
+  }
+  if (r.kind === 'expired') {
     state.phase = 'expired';
   } else if (r.kind === 'error' && r.code === 'not_member') {
     state.phase = 'notMember';
     state.notMemberEmail = r.email ?? '';
+    setOutbox([]);
+    clearStored();
   } else if (state.phase === 'loading' || state.phase === 'loadFailed') {
-    state.phase = 'loadFailed';
+    // 開いたときに読み込めなければ、端末に覚えておいた一覧に、送れていない操作を重ねて出す
+    const cached = r.kind === 'unknown' ? loadCachedItems() : null;
+    if (cached) {
+      state.base = cached.items;
+      state.cachedAt = cached.savedAt;
+      state.offline = true;
+      state.phase = 'ready';
+      recompute();
+    } else {
+      state.phase = 'loadFailed';
+    }
   } else {
     state.stale = true;
+    if (r.kind === 'unknown') state.offline = true;
   }
+  if (state.offline) reloadRetryTimer = setTimeout(() => void reload(), 30_000);
   render();
 };
+let reloadRetryTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** 失敗の応答を扱う。revert は「確実に保存されなかった」ときだけ呼ぶ */
 const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: () => void) => {
@@ -244,47 +305,139 @@ const nextFocusKey = (id: number): string => {
   return next ? `move-${next.dataset.move}` : focusFallbackKey();
 };
 
-const setStatus = (id: number, to: Status, undoable: boolean) => {
-  const item = findItem(id);
-  if (!item || isBusy(item) || item.status === to) return;
-  const opId = startOp();
-  const from = item.status;
-  // 絞り込んだリストから行が消えるので、フォーカスを次の行（無ければ前の行、それも無ければ品名の欄）へ移す
-  const focusNext = (document.activeElement as HTMLElement | null)?.dataset?.move === String(id) ? nextFocusKey(id) : null;
-  item.status = to;
-  state.pending.add(id);
-  render();
-  if (focusNext) document.querySelector<HTMLElement>(`[data-focus="${focusNext}"]`)?.focus();
+// ---- 送る ----
 
-  const revert = () => {
-    const cur = findItem(id);
-    if (cur) cur.status = from;
-  };
+let pumping = false;
+let failures = 0;
+let sentWhileOffline = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let unsentTimer: ReturnType<typeof setTimeout> | undefined;
+
+const sendOp = (op: Op) =>
+  op.kind === 'create'
+    ? request<{ item: Item; created: boolean }>('POST', '/api/items', { name: op.name, store: op.store, status: op.status })
+    : request<{ item: Item }>('PATCH', `/api/items/${op.id}`, { status: op.to });
+
+// 列の先頭から1つずつ送る。書き込みの列（enqueueWrite）に乗せるので、削除や読み直しと順番が入れ替わらない
+const pump = () => {
+  if (pumping || !outbox.length || state.phase !== 'ready') return;
+  pumping = true;
+  clearTimeout(retryTimer);
   enqueueWrite(async () => {
-    if (state.phase !== 'ready') {
-      state.pending.delete(id);
-      revert();
-      render();
-      return;
-    }
-    const r = await request<{ item: Item }>('PATCH', `/api/items/${id}`, { status: to });
-    state.pending.delete(id);
-    if (r.kind === 'ok') {
-      putItem(r.data.item);
-      render();
-      if (opId !== lastOpId) return;
-      if (undoable) {
-        showToast(`「${r.data.item.name}」を${LABEL[to]}に入れました`, { undo: () => setStatus(id, from, false), rakko: to === 'stock' });
-      } else {
-        showToast(`「${r.data.item.name}」を元に戻しました`);
+    try {
+      while (outbox.length && state.phase === 'ready') {
+        const op = outbox[0]!;
+        // 仮の番号のままの変更は、先に送るはずの追加が無くなったもの。送れないので外す
+        if (op.kind === 'status' && op.id < 0) {
+          setOutbox(dropOp(outbox, op.opId));
+          continue;
+        }
+        const r = await sendOp(op);
+        // 送っている間に「元に戻す」などで列から外れていたら、結果は画面に反映しない
+        const stillQueued = outbox[0]?.opId === op.opId;
+        if (r.kind === 'ok') {
+          const item = (r.data as { item: Item }).item;
+          putBase(item);
+          if (state.offline || failures > 0) sentWhileOffline++;
+          failures = 0;
+          let rest = outbox.filter((x) => x.opId !== op.opId);
+          if (op.kind === 'create') {
+            rest = remapTempId(rest, op.tempId, item.id);
+            if (state.selected.delete(op.tempId)) state.selected.add(item.id);
+          }
+          setOutbox(rest);
+          render();
+          continue;
+        }
+        if (r.kind === 'unknown') {
+          // 電波が無い。列は残し、間を空けて送り直す（追加・状態の変更は、同じ要求を何度送っても結果が変わらない）
+          failures++;
+          state.offline = true;
+          render();
+          retryTimer = setTimeout(pump, retryDelay(failures));
+          return;
+        }
+        if (r.kind === 'expired') {
+          // 列は残す。ログインし直して開き直したら、続きから送る
+          state.phase = 'expired';
+          hideToast();
+          render();
+          return;
+        }
+        if (r.code === 'not_member') {
+          state.phase = 'notMember';
+          state.notMemberEmail = r.email ?? '';
+          setOutbox([]);
+          clearStored();
+          hideToast();
+          render();
+          return;
+        }
+        // 送れないことが確定した操作は外し、画面から取り消して知らせる
+        if (stillQueued) setOutbox(dropOp(outbox, op.opId));
+        if (op.kind === 'create') {
+          restoreAfterAddFailure(op.status, { name: op.name, store: op.store ?? '' }, op.store ?? '', r.message, r.code === 'invalid_input');
+        } else {
+          render();
+          showToast(r.message, { error: true });
+        }
+        if (r.code === 'not_found') reloadWanted = true;
       }
-      return;
+      if (!outbox.length && sentWhileOffline > 0) {
+        showToast(`${sentWhileOffline}件の操作を家族に共有しました`);
+        sentWhileOffline = 0;
+        state.offline = false;
+        // 電波が無い間の家族の変更を画面に反映する
+        reloadWanted = true;
+        render();
+      }
+    } finally {
+      pumping = false;
     }
-    handleFailure(r, revert);
   });
 };
 
-const addItem = async (status: Status) => {
+const enqueueOp = (op: Op) => {
+  setOutbox([...outbox, op]);
+  clearTimeout(unsentTimer);
+  unsentTimer = setTimeout(render, SHOW_UNSENT_AFTER_MS + 50);
+  pump();
+};
+
+const setStatus = (id: number, to: Status, undoable: boolean) => {
+  const item = findItem(id);
+  if (!item || isBusy(item) || item.status === to) return;
+  startOp();
+  const from = item.status;
+  // 絞り込んだリストから行が消えるので、フォーカスを次の行（無ければ前の行、それも無ければ品名の欄）へ移す
+  const focusNext = (document.activeElement as HTMLElement | null)?.dataset?.move === String(id) ? nextFocusKey(id) : null;
+  const op: Op = { kind: 'status', opId: newOpId(), id, name: item.name, to, createdAt: Date.now() };
+  enqueueOp(op);
+  render();
+  if (focusNext) document.querySelector<HTMLElement>(`[data-focus="${focusNext}"]`)?.focus();
+  if (undoable) {
+    showToast(`「${item.name}」を${LABEL[to]}に入れました`, { undo: () => undoStatus(op, from), rakko: to === 'stock' });
+  } else {
+    showToast(`「${item.name}」を元に戻しました`);
+  }
+};
+
+// まだ送っていなければ列から外すだけで戻す。送った後なら逆の操作を列に入れる
+const undoStatus = (op: Extract<Op, { kind: 'status' }>, from: Status) => {
+  const queuedAt = outbox.findIndex((x) => x.opId === op.opId);
+  // 先頭は送っている最中かもしれないので、列から外さずに逆の操作を足す
+  if (queuedAt > 0 || (queuedAt === 0 && !pumping)) {
+    setOutbox(outbox.filter((x) => x.opId !== op.opId));
+    render();
+    showToast(`「${op.name}」を元に戻しました`);
+    return;
+  }
+  // 仮の番号の品物は、送った後は本当の id に変わっているので、品名で探す
+  const cur = findItem(op.id) ?? state.items.find((x) => toNameKey(x.name) === toNameKey(op.name));
+  if (cur) setStatus(cur.id, from, false);
+};
+
+const addItem = (status: Status) => {
   const name = state.draft.name.trim();
   const store = state.draft.store.trim();
   if (!name) return;
@@ -303,41 +456,19 @@ const addItem = async (status: Status) => {
     render();
     return;
   }
-  const opId = startOp();
-  const sent = { name: state.draft.name, store: state.draft.store };
-  const sentStore = state.draft.store;
-  const beforeStatus = before?.status;
-  state.adding = true;
-  state.pendingKeys.add(key);
-  if (before) state.pending.add(before.id);
+  startOp();
+  // 同じ品名が同じリストにあり、お店も変わらないなら、送るものが無い
+  const nothingToSend = before && before.status === status && (!store || store === before.store);
+  if (!nothingToSend) {
+    enqueueOp({ kind: 'create', opId: newOpId(), tempId: newTempId(outbox), name, store: store || null, status, createdAt: Date.now() });
+  }
+  // 端末に保存したので、入力欄は空けてよい
+  state.draft = { name: '', store: '' };
   render();
-
-  enqueueWrite(async () => {
-    const r = await request<{ item: Item; created: boolean }>('POST', '/api/items', { name, store, status });
-    state.adding = false;
-    state.pendingKeys.delete(key);
-    if (before) state.pending.delete(before.id);
-
-    if (r.kind === 'ok') {
-      const { item, created } = r.data;
-      putItem(item);
-      // 送信中に書き換えられた入力は、まだ保存していないので残す
-      const unchanged = state.draft.name === sent.name && state.draft.store === sent.store;
-      if (unchanged) state.draft = { name: '', store: '' };
-      render();
-      if (unchanged) document.querySelector<HTMLInputElement>('#fName')?.focus();
-      if (opId !== lastOpId) return;
-      if (created) showToast(`「${item.name}」を追加しました`);
-      else if (beforeStatus === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
-      else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}に入れました`);
-      return;
-    }
-    if (r.kind === 'error' && r.code !== 'not_member') {
-      restoreAfterAddFailure(status, sent, sentStore, r.message, r.code === 'invalid_input');
-      return;
-    }
-    handleFailure(r, () => {});
-  });
+  document.querySelector<HTMLInputElement>('#fName')?.focus();
+  if (!before) showToast(`「${name}」を追加しました`);
+  else if (before.status === status) showToast(`「${before.name}」は既に${LABEL[status]}にあります`);
+  else showToast(`「${before.name}」は登録済みのため、${LABEL[status]}に入れました`);
 };
 
 // 保存されなかったことが確実なときの入力の戻し方。利用者が新しく入力した内容は勝手に上書きしない
@@ -382,7 +513,7 @@ const restoreAfterAddFailure = (
 
 const deleteSelected = () => {
   const ids = [...state.selected];
-  if (!ids.length || state.deleting) return;
+  if (!ids.length || state.deleting || !canDelete()) return;
   if (state.items.some((x) => state.selected.has(x.id) && isBusy(x))) {
     showToast(BUSY_MESSAGE, { error: true });
     return;
@@ -399,7 +530,8 @@ const deleteSelected = () => {
     const sent = new Set(ids);
     if (r.kind === 'ok') {
       // 送信中に選択が変わっても、画面から消すのは実際に削除を頼んだ品物だけ
-      state.items = state.items.filter((x) => !sent.has(x.id));
+      state.base = state.base.filter((x) => !sent.has(x.id));
+      recompute();
       for (const id of ids) state.selected.delete(id);
       render();
       if (state.view === 'all') (document.querySelector<HTMLElement>('#fSearch') ?? $('#screen')).focus();
@@ -415,12 +547,29 @@ const deleteSelected = () => {
 
 const logo = () => `<div class="logo">STOCK${drawCharacter('kamome', { bold: 1.2, className: 'logo-ch' })}</div>`;
 const header = () => `<div class="top">${logo()}</div>`;
+// 未送信の印の置き場所。一覧の画面では入力欄を残すため外枠を描き直さないので、中身は render のたびに入れ直す
+const unsentSlot = '<span class="unsent-area" id="unsentArea"></span>';
+const unsentBlock = () => {
+  if (!showUnsent()) return '';
+  const old = hasOldOp(outbox, Date.now());
+  return `<button type="button" class="unsent${old ? ' old' : ''}" data-action="unsent" data-focus="unsent" aria-expanded="${state.unsentOpen}" aria-controls="unsentPanel">未送信 ${outbox.length}件</button>
+    ${state.unsentOpen ? `<div class="unsent-panel" id="unsentPanel">${old ? '<p><b>1日以上送れていない操作があります。</b></p>' : ''}<p>電波が戻ったら自動で送ります。</p>
+      <button type="button" data-action="sendNow" data-focus="sendNow">今すぐ送る</button></div>` : ''}`;
+};
+const formatTime = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}時${String(d.getMinutes()).padStart(2, '0')}分`;
+};
 const emptyArt = (key: CharacterKey) => drawCharacter(key, { className: 'art' });
-const crumb = (title: string) => `<div class="crumb"><a href="#home">ホーム</a> › ${title}</div>`;
+const crumb = (title: string) => `<div class="crumb"><span><a href="#home">ホーム</a> › ${title}</span>${unsentSlot}</div>`;
 const staleBanner = () =>
-  state.stale
-    ? `<div class="banner" role="alert">通信できません。最新の状態ではない可能性があります<button type="button" data-action="reload">読み直す</button></div>`
-    : '';
+  state.offline
+    ? `<div class="banner offline" role="status">${state.cachedAt ? `最後に読み込んだ ${formatTime(state.cachedAt)}の一覧です。` : ''}電波がありません。操作はこの端末に保存し、つながったら送ります<button type="button" data-action="reload">読み直す</button></div>`
+    : state.stale
+      ? `<div class="banner" role="alert">通信できません。最新の状態ではない可能性があります<button type="button" data-action="reload">読み直す</button></div>`
+      : '';
+// 送れていない品物の印（少し待っても送れていないときだけ出す）
+const unsentTag = (x: Item, ids: Set<number>) => (ids.has(x.id) ? '<span class="tag unsent-tag">未送信</span>' : '');
 const nameAndStore = (x: Item) =>
   `<span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span>`;
 
@@ -440,9 +589,9 @@ const howtoBlock = () => `
       ${HOWTO.map(([key, text]) => `<li>${drawCharacter(key, { bold: 1.5 })}<span>${text}</span></li>`).join('')}
     </ol>`;
 
-const homeRow = (x: Item) => {
+const homeRow = (x: Item, ids: Set<number>) => {
   const busy = isBusy(x);
-  return `<li class="home-row"><span class="nm">${esc(x.name)}</span>
+  return `<li class="home-row"><span class="nm">${esc(x.name)}${unsentTag(x, ids)}</span>
     <button type="button" class="buy-btn" data-move="${x.id}" data-focus="move-${x.id}" ${busy ? 'disabled aria-busy="true"' : ''}
       aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「買った」にしてストックリストに入れる">${busy ? '処理中' : '買った'}</button></li>`;
 };
@@ -451,7 +600,8 @@ const homeView = () => {
   const buy = state.items.filter((x) => x.status === 'buy');
   const ns = state.items.length - buy.length;
   const groups = groupByStore(buy);
-  return `<div class="top">${logo()}
+  const ids = showUnsent() ? unsentIds() : new Set<number>();
+  return `<div class="top"><div class="brand">${logo()}${unsentSlot}</div>
       <button type="button" class="pill" data-action="howto" data-focus="howto" aria-expanded="${state.howtoOpen}" aria-controls="howtoBody">使い方 ${state.howtoOpen ? '▲' : '▼'}</button></div>
     ${howtoBlock()}
     ${staleBanner()}
@@ -464,7 +614,7 @@ const homeView = () => {
           // お店が決まっていないことが分かるよう、「お店の指定なし」だけは絵ではなく水色の四角にする
           const mark = g.key === null ? '<i></i>' : drawCharacter(storeCharacter(g.key), { bold: 2, className: 'shop-ch' });
           return `<section class="shop-group"><h2 class="shop">${mark}<span class="shop-name">${esc(g.name)}</span><small>${g.items.length}件</small></h2>
-            <ul class="home-items">${g.items.map(homeRow).join('')}</ul></section>`;
+            <ul class="home-items">${g.items.map((x) => homeRow(x, ids)).join('')}</ul></section>`;
         })
         .join('')}`
         : `<div class="empty home-empty">${emptyArt('neko')}<p><b>買うものはありません</b></p><p class="small">お買い物リストで追加できます</p><a class="to-buy" href="#buy">お買い物リストへ</a></div>`
@@ -477,10 +627,10 @@ const homeView = () => {
     ${state.me ? `<p class="foot">${esc(state.me.householdName)}・${esc(state.me.displayName)} さん</p>` : ''}`;
 };
 
-const rowButton = (x: Item, status: Status) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
+const rowButton = (x: Item, status: Status, ids: Set<number>) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
             ${isBusy(x) ? 'disabled aria-busy="true"' : ''}
             aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「${ACTION[status]}」にして${LABEL[status === 'buy' ? 'stock' : 'buy']}に入れる">
-            ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
+            ${nameAndStore(x)}${unsentTag(x, ids)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
 
 // 下の一覧は絞り込まず全部見せる
 const listArea = (status: Status) => {
@@ -489,8 +639,9 @@ const listArea = (status: Status) => {
     return `${staleBanner()}<div class="empty">${emptyArt(status === 'buy' ? 'neko' : 'rakko')}<p>${LABEL[status]}は空です</p></div>`;
   }
   const otherName = LABEL[status === 'buy' ? 'stock' : 'buy'];
+  const ids = showUnsent() ? unsentIds() : new Set<number>();
   return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」になり、品物が${otherName}に入ります</p>
-    <ul class="items">${all.map((x) => rowButton(x, status)).join('')}</ul>`;
+    <ul class="items">${all.map((x) => rowButton(x, status, ids)).join('')}</ul>`;
 };
 
 const suggestionButton = (x: Item) => `<li><button type="button" class="sug" data-sug="${x.id}" data-focus="sug-${x.id}">
@@ -542,12 +693,13 @@ const allArea = () => {
     return `${staleBanner()}<div class="empty">${emptyArt('kirin')}<p>まだ何も登録されていません</p></div>`;
   }
   const n = state.selected.size;
+  const ids = showUnsent() ? unsentIds() : new Set<number>();
   return `${staleBanner()}
     <ul class="items">${state.items
       .map(
         (x) => `<li id="row-${x.id}"${state.flash && state.flash.id === x.id && Date.now() < state.flash.until ? ' class="flash"' : ''}><label class="rowbtn">
           <input type="checkbox" data-sel="${x.id}" data-focus="sel-${x.id}" ${state.selected.has(x.id) ? 'checked' : ''}>
-          ${nameAndStore(x)}
+          ${nameAndStore(x)}${unsentTag(x, ids)}
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
       )
       .join('')}</ul>
@@ -557,9 +709,10 @@ const allArea = () => {
 // 選んでいるときだけ、画面の下に固定して出す。0件のときは作らない（Tab の移動先や読み上げにも残さないため）
 const deleteBar = (n: number) => `<div class="delbar" id="delbar">
       ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは${LIMITS.deleteMax}件までです</p>` : ''}
+      ${canDelete() ? '' : '<p class="limit" id="delNote">電波が戻って、未送信の操作を送り終えてから削除できます</p>'}
       <div class="delbar-btns">
         <button type="button" class="clear-sel" data-action="clearSelection" data-focus="clearSel" ${state.deleting ? 'disabled' : ''}>選択を解除</button>
-        <button type="button" class="del" data-action="delete" data-focus="delBtn" ${state.deleting ? 'disabled' : ''}>${state.deleting ? '削除中…' : `選んだ${n}件を削除`}</button>
+        <button type="button" class="del" data-action="delete" data-focus="delBtn" ${state.deleting || !canDelete() ? 'disabled' : ''} ${canDelete() ? '' : 'aria-describedby="delNote"'}>${state.deleting ? '削除中…' : `選んだ${n}件を削除`}</button>
       </div>
     </div>`;
 
@@ -585,8 +738,7 @@ const syncForm = () => {
     if (n.value !== state.draft.name) n.value = state.draft.name;
     if (st.value !== state.draft.store) st.value = state.draft.store;
     const b = $<HTMLButtonElement>('#fBtn');
-    b.disabled = !state.draft.name.trim() || state.adding;
-    b.textContent = state.adding ? '追加中…' : '追加';
+    b.disabled = !state.draft.name.trim();
     $('#fErr').textContent = state.addError;
   }
   const f = document.querySelector<HTMLInputElement>('#fSearch');
@@ -682,6 +834,8 @@ function render() {
     syncForm();
   }
   screen.dataset.shell = ready && state.view !== 'home' ? `${state.phase}:${state.view}` : '';
+  const ua = document.querySelector<HTMLElement>('#unsentArea');
+  if (ua) ua.innerHTML = ready ? unsentBlock() : '';
   syncDeleteBar();
 
   document.querySelectorAll<HTMLAnchorElement>('#tabbar a').forEach((a) => {
@@ -760,6 +914,16 @@ screen.addEventListener('click', (e) => {
     render();
   } else if (action === 'reload') {
     void reload();
+  } else if (action === 'unsent') {
+    state.unsentOpen = !state.unsentOpen;
+    render();
+  } else if (action === 'sendNow') {
+    // 待ち時間を飛ばして、すぐ送り直す
+    failures = 0;
+    clearTimeout(retryTimer);
+    pump();
+    void reload();
+    if (state.offline) showToast('まだ電波がないかもしれません。つながったら自動で送ります');
   } else if (action === 'relogin') {
     location.reload();
   } else if (action === 'clearSelection') {
@@ -769,6 +933,7 @@ screen.addEventListener('click', (e) => {
     // 押したボタンは帯ごと消えるので、検索欄へ移す
     $<HTMLInputElement>('#fSearch').focus();
   } else if (action === 'delete') {
+    if (!canDelete()) return;
     const names = state.items.filter((x) => state.selected.has(x.id)).map((x) => esc(x.name));
     $('#confirmMsg').innerHTML = `次の${names.length}件を削除します。元に戻せません。<br><b>${names.join('、')}</b>`;
     $<HTMLDialogElement>('#confirm').showModal();
@@ -820,7 +985,7 @@ screen.addEventListener('focusin', (e) => {
 
 screen.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (state.adding || (state.view !== 'buy' && state.view !== 'stock')) return;
+  if (state.view !== 'buy' && state.view !== 'stock') return;
   void addItem(state.view);
 });
 
@@ -907,7 +1072,17 @@ window.addEventListener('hashchange', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.phase === 'ready') void reload();
+  if (document.visibilityState === 'visible' && state.phase === 'ready') {
+    void reload();
+    pump();
+  }
+});
+// 電波が戻った合図。来ないこともあるので、送り直しの間隔（retryDelay）でも試す
+window.addEventListener('online', () => {
+  failures = 0;
+  clearTimeout(retryTimer);
+  pump();
+  void reload();
 });
 
 // ---- 起動 ----
@@ -926,3 +1101,10 @@ void request<Me>('GET', '/api/me').then((r) => {
   }
 });
 void reload();
+
+// 圏外でも開けるよう、画面のファイルを端末に保存する（public/sw.js）。使えない環境では何もしない
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((e) => console.error(e));
+  });
+}
