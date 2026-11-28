@@ -1,0 +1,26 @@
+{
+  "name": "stock",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch & wrangler dev --env local",
+    "build": "vite build",
+    "db:migrate:local": "wrangler d1 migrations apply stock --local --env local",
+    "db:migrate:remote": "wrangler d1 migrations apply stock --remote",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "vite build && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.13.23",
+    "jose": "^6.2.18"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vitest": "~4.1.0",
+    "wrangler": "^4.169.0"
+  }
+}

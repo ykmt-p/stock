@@ -1,0 +1,3 @@
+# ローカル開発用。.dev.vars にコピーして使う（.dev.vars はコミットしない）
+# ENVIRONMENT=local のときだけ有効。この値の人としてログインしたことになる
+DEV_AUTH_EMAIL=dev@example.com
