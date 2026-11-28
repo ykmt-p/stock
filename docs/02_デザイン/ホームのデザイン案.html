@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームのデザイン案</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8;
+    --blue:rgb(202,226,227); --blue-d:#4f8f95; --pink:rgb(247,206,208); --pink-d:#c4606e;
+    --orange:#f8c457; --orange-d:#f0a43a; --cream:#fffdf9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:24px;max-width:860px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 20px}
+  .item h2{font-size:16px;display:flex;gap:8px;align-items:baseline;margin-bottom:2px}
+  .item h2 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .item .desc{font-size:12px;color:var(--sub);margin-bottom:10px;min-height:3.6em}
+
+  /* スマホの枠 */
+  .phone{width:300px;height:610px;border-radius:34px;border:9px solid #2b2620;background:var(--bg);overflow:hidden;position:relative;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 20px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:58px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
+  .tabbar span{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9.5px;color:var(--sub)}
+  .tabbar span.on{color:var(--text);font-weight:700}
+  .tabbar svg{width:22px;height:22px}
+
+  /* 共通の部品 */
+  .logo{font-weight:800;letter-spacing:.18em;font-size:20px;text-align:center}
+  .logo small{display:block;font-size:9px;letter-spacing:.1em;color:var(--sub);font-weight:400}
+  .pill{display:inline-block;background:var(--band);border-radius:999px;padding:4px 12px;font-size:11px}
+  .muted{color:var(--sub);font-size:11px}
+  .chip{display:inline-block;font-size:10px;border-radius:999px;padding:1px 8px}
+  .row{display:flex;align-items:center;gap:8px}
+  .between{display:flex;align-items:center;justify-content:space-between}
+  .illus svg{display:block;width:100%;height:auto}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:32px}
+  .note li{margin-left:1.2em}
+  .gallery{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 28px}
+  .gallery figure{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;width:150px;text-align:center;font-size:11px;color:var(--sub)}
+  .gallery figure div{width:110px;margin:0 auto 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ホームのデザイン案</h1>
+  <p class="lead">ホーム画面の見た目を10案作りました。画像は、しぐれにさんのイラストを使わず、すべてこの案のために描いた新しいイラスト（SVG）です。下の「新しく描いたイラスト」は、どの案でも使い回せます。画面の中身（品物の数・名前）は、動作確認で入れている例です。各スマホの画面は、中をスクロールできます。</p>
+
+  <h2 style="font-size:16px">新しく描いたイラスト</h2>
+  <div class="gallery" id="gallery"></div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="note">
+    <b>選び方のヒント</b>
+    <ul>
+      <li>今の構成（カード2枚）を保ったまま見た目を整えるなら 1・10、ホームで中身まで見たいなら 2・3・8 です</li>
+      <li>8（お店ごと）は、ホームの表示を変えるだけで作れます（データの持ち方は今のままで足ります）</li>
+      <li>決まったら番号で教えてください。組み合わせ（例：「2の上半分＋1のカード」）でもかまいません。イラストの描き直しのご希望もお聞きします</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ---- 新しく描いたイラスト（すべてこの資料のために描いたもの） ----
+const IL = {
+  bag: `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="108" rx="40" ry="5" fill="#000" opacity=".06"/>
+    <rect x="45" y="14" width="8" height="40" rx="4" fill="#8cc08a"/><rect x="45" y="38" width="8" height="18" fill="#f4f0e2"/>
+    <ellipse cx="76" cy="42" rx="14" ry="10" fill="#e0a25a"/><path d="M68 40q8-5 16 0" stroke="#c98537" stroke-width="2" fill="none"/>
+    <circle cx="61" cy="46" r="9" fill="#e9767a"/><path d="M61 37q2-5 6-6" stroke="#6a8f4e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M28 50h64l-5 54a4 4 0 0 1-4 4H37a4 4 0 0 1-4-4z" fill="#e9c99f"/><path d="M28 50h64l-1.5 10h-61z" fill="#d9b17f"/>
+    <path d="M50 74q10 8 20 0" stroke="#443322" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="48" cy="68" r="2.5" fill="#443322"/><circle cx="72" cy="68" r="2.5" fill="#443322"/></svg>`,
+  box: `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="108" rx="44" ry="5" fill="#000" opacity=".06"/>
+    <path d="M38 64V30l11 9h22l11-9v34z" fill="#a7a3a0"/><path d="M45 64V50h30v14z" fill="#f4f1ec"/>
+    <circle cx="52" cy="50" r="2.6" fill="#443322"/><circle cx="68" cy="50" r="2.6" fill="#443322"/><path d="M57 56q3 3 6 0" stroke="#443322" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M40 34l2-8 6 7z" fill="#e8b4b8"/><path d="M80 34l-2-8-6 7z" fill="#e8b4b8"/>
+    <path d="M20 62h80v40a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#f0a43a"/><path d="M20 62h80l6-10H14z" fill="#f6bf68"/>
+    <path d="M52 74h16" stroke="#c97f12" stroke-width="3" stroke-linecap="round"/></svg>`,
+  fridge: `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="110" rx="34" ry="4" fill="#000" opacity=".06"/>
+    <rect x="32" y="10" width="56" height="98" rx="10" fill="#fff" stroke="#443322" stroke-width="3"/><path d="M32 46h56" stroke="#443322" stroke-width="3"/>
+    <path d="M40 22v14M40 56v18" stroke="#443322" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="58" y="18" width="18" height="16" rx="2" fill="rgb(202,226,227)" transform="rotate(6 67 26)"/><circle cx="67" cy="17" r="2.5" fill="#e9767a"/>
+    <rect x="56" y="58" width="22" height="18" rx="2" fill="rgb(247,206,208)" transform="rotate(-5 67 67)"/><circle cx="67" cy="57" r="2.5" fill="#f0a43a"/></svg>`,
+  basket: `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="108" rx="42" ry="5" fill="#000" opacity=".06"/>
+    <path d="M40 52q20-40 40 0" stroke="#c98537" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="50" cy="52" r="10" fill="#e9767a"/><circle cx="70" cy="50" r="11" fill="#f6bf68"/><rect x="56" y="30" width="8" height="26" rx="4" fill="#8cc08a"/>
+    <path d="M18 54h84l-8 46a5 5 0 0 1-5 4H31a5 5 0 0 1-5-4z" fill="#e0a25a"/><path d="M24 66h72M27 80h66M30 94h60" stroke="#c98537" stroke-width="2.5"/></svg>`,
+  memo: `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="110" rx="34" ry="4" fill="#000" opacity=".06"/>
+    <rect x="28" y="16" width="64" height="90" rx="8" fill="#fff" stroke="#443322" stroke-width="3"/><rect x="46" y="10" width="28" height="12" rx="4" fill="#f0a43a"/>
+    <path d="M40 44l5 5 9-10M40 66l5 5 9-10" stroke="#4f8f95" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M62 46h18M62 68h18M40 88h40" stroke="#443322" stroke-width="3" stroke-linecap="round"/></svg>`,
+  empty: `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="rgb(202,226,227)" opacity=".6"/>
+    <path d="M34 66h52l-5 30a4 4 0 0 1-4 3H43a4 4 0 0 1-4-3z" fill="#fff" stroke="#443322" stroke-width="3"/>
+    <path d="M48 66q12-26 24 0" stroke="#443322" stroke-width="3" fill="none"/><circle cx="52" cy="80" r="2.5" fill="#443322"/><circle cx="68" cy="80" r="2.5" fill="#443322"/>
+    <path d="M55 88q5 4 10 0" stroke="#443322" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M84 40l4-8 4 8 8 4-8 4-4 8-4-8-8-4z" fill="#f6bf68"/></svg>`,
+};
+
+// ---- 例のデータ ----
+const BUY = [{ n: '牛乳' }, { n: 'トイレットペーパー' }, { n: 'オートミール', s: 'カルディ' }, { n: '卵', s: 'スーパー' }];
+const STOCK = [{ n: '洗濯洗剤' }, { n: '米 5kg' }, { n: '猫砂', s: 'ペットショップ' }];
+
+// ---- タブ（ホームを選んでいる状態） ----
+const tab = (label, on, inner, acc) => `<span class="${on ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${on ? acc : ''}${inner}</svg>${label}</span>`;
+const TABBAR = `<div class="tabbar">
+  ${tab('ホーム', true, '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>', '<circle cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/>')}
+  ${tab('買い物', false, '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>')}
+  ${tab('ストック', false, '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>')}
+  ${tab('一覧表', false, '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>')}
+</div>`;
+const HOWTO = `<span class="pill">使い方 ▼</span>`;
+const items = (list, max = 3) => list.slice(0, max).map((x) => `<div style="font-size:12px;padding:3px 0;border-bottom:1px dashed var(--line)">${x.n}${x.s ? `<span class="muted"> ${x.s}</span>` : ''}</div>`).join('');
+
+// ---- 10案 ----
+const designs = [
+  { name: 'カード2枚・新しいイラスト', desc: '今の構成をそのまま、イラストと文字組みを整えた案。カードに件数と「見る →」を大きく入れて、押せることが分かるように', html: `
+    <div class="logo" style="background:var(--band);border-radius:14px;padding:12px 0">STOCK<small>買い忘れを防ぐ、わが家のメモ</small></div>
+    <div style="text-align:center;margin:12px 0">${HOWTO}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:var(--blue);border-radius:18px;padding:10px 10px 12px">
+        <div style="font-weight:800;font-size:14px;color:#2f6d72">お買い物<br>リスト</div><div class="illus" style="width:84%;margin:2px auto">${IL.bag}</div>
+        <div class="between"><b style="font-size:22px">4<small style="font-size:11px">件</small></b><span class="muted">見る →</span></div></div>
+      <div style="background:var(--pink);border-radius:18px;padding:10px 10px 12px">
+        <div style="font-weight:800;font-size:14px;color:#9a4652">ストック<br>リスト</div><div class="illus" style="width:84%;margin:2px auto">${IL.box}</div>
+        <div class="between"><b style="font-size:22px">3<small style="font-size:11px">件</small></b><span class="muted">見る →</span></div></div>
+    </div>
+    <div style="background:#fff;border-radius:14px;margin-top:10px;padding:10px 12px" class="between"><span class="row"><span style="width:34px">${IL.memo}</span><b style="font-size:13px">一覧表</b></span><span class="muted">すべての品物 7件 →</span></div>
+    <p class="muted" style="text-align:center;margin-top:14px">わが家・開発者 さん</p>` },
+
+  { name: '数字が主役', desc: '「買うもの」「家にあるもの」の数を大きく見せ、その下に上から3つの品物を出す。ホームを開いただけで状況が分かる', html: `
+    <div class="between"><div class="logo" style="font-size:16px;text-align:left">STOCK</div>${HOWTO}</div>
+    <p class="muted" style="margin:10px 0 6px">わが家のいま</p>
+    <div style="background:#fff;border-radius:18px;padding:14px;border:1px solid var(--line)">
+      <div class="between"><span style="font-size:12px;color:#2f6d72;font-weight:700">買うもの</span><span class="muted">お買い物リスト →</span></div>
+      <div style="font-size:46px;font-weight:800;line-height:1.1;color:#2f6d72">4<small style="font-size:14px"> 件</small></div>${items(BUY)}</div>
+    <div style="background:#fff;border-radius:18px;padding:14px;border:1px solid var(--line);margin-top:10px">
+      <div class="between"><span style="font-size:12px;color:#9a4652;font-weight:700">家にあるもの</span><span class="muted">ストックリスト →</span></div>
+      <div style="font-size:46px;font-weight:800;line-height:1.1;color:#9a4652">3<small style="font-size:14px"> 件</small></div>${items(STOCK)}</div>
+    <div class="muted" style="text-align:center;margin-top:10px">一覧表で すべての品物を見る →</div>` },
+
+  { name: 'ノートの切れ端', desc: '方眼ノートの上に、付せんのようなカードを貼った案。手書きのメモ帳らしさを出す', html: `
+    <div style="position:absolute;inset:0;background-image:linear-gradient(#efe6d3 1px,transparent 1px),linear-gradient(90deg,#efe6d3 1px,transparent 1px);background-size:18px 18px;z-index:-1"></div>
+    <div class="logo" style="transform:rotate(-2deg);display:inline-block;background:#fff;padding:4px 14px;border-radius:4px;box-shadow:0 2px 0 #e2d7bf;margin-left:60px">STOCK</div>
+    <div style="text-align:right;margin:6px 0">${HOWTO}</div>
+    <div style="background:#fff7c9;transform:rotate(-1.5deg);border-radius:4px;padding:12px;box-shadow:0 3px 0 #eadf9c;position:relative">
+      <div style="position:absolute;top:-8px;left:40%;width:50px;height:16px;background:rgba(202,226,227,.8);transform:rotate(3deg)"></div>
+      <div class="between"><b>お買い物リスト</b><b style="font-size:20px">4</b></div>${items(BUY)}<div class="muted" style="text-align:right">つづきを見る →</div></div>
+    <div style="background:#ffe4e6;transform:rotate(1.2deg);border-radius:4px;padding:12px;box-shadow:0 3px 0 #efc3c7;margin-top:16px;position:relative">
+      <div style="position:absolute;top:-8px;left:20%;width:50px;height:16px;background:rgba(248,196,87,.7);transform:rotate(-4deg)"></div>
+      <div class="between"><b>ストックリスト</b><b style="font-size:20px">3</b></div>${items(STOCK)}</div>
+    <div style="text-align:center;margin-top:14px;font-size:12px"><u>一覧表を見る</u></div>` },
+
+  { name: '片手で押しやすい大ボタン', desc: '幅いっぱいの大きなボタンを縦に並べた案。親指が届く下の方に、よく使うお買い物リストを置く', html: `
+    <div class="logo" style="text-align:left;font-size:18px;margin-top:4px">STOCK</div><p class="muted">今日も買い忘れなし。</p>
+    <div style="margin-top:110px;display:flex;flex-direction:column;gap:10px">
+      <div style="background:#fff;border-radius:16px;padding:10px 12px;border:1px solid var(--line)" class="between"><span class="row"><span style="width:38px">${IL.memo}</span><b>一覧表</b></span><span class="muted">7件 ›</span></div>
+      <div style="background:var(--pink);border-radius:16px;padding:10px 12px" class="between"><span class="row"><span style="width:46px">${IL.box}</span><b>ストックリスト</b></span><span><b>3</b><span class="muted">件 ›</span></span></div>
+      <div style="background:var(--blue);border-radius:16px;padding:12px" class="between"><span class="row"><span style="width:52px">${IL.bag}</span><b style="font-size:16px">お買い物リスト</b></span><span><b style="font-size:20px">4</b><span class="muted">件 ›</span></span></div>
+    </div>
+    <div style="text-align:center;margin-top:10px">${HOWTO}</div>` },
+
+  { name: '冷蔵庫とかご', desc: '大きなイラストそのものがボタン。冷蔵庫（家にあるもの）とかご（買うもの）を押して開く、絵本のような案', html: `
+    <div class="logo">STOCK</div>
+    <p style="text-align:center;font-size:12px;margin:6px 0 4px">どちらを見ますか？</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-top:10px">
+      <div style="text-align:center"><div class="illus">${IL.fridge}</div><b style="font-size:13px">家にあるもの</b><div class="muted">3件</div></div>
+      <div style="text-align:center"><div class="illus">${IL.basket}</div><b style="font-size:13px">買うもの</b><div class="muted">4件</div></div>
+    </div>
+    <div style="height:10px;background:#efe3cc;border-radius:6px;margin:6px 4px 16px"></div>
+    <div style="background:#fff;border-radius:14px;padding:10px 12px" class="between"><b style="font-size:13px">すべての品物（一覧表）</b><span class="muted">›</span></div>
+    <div style="text-align:center;margin-top:12px">${HOWTO}</div>` },
+
+  { name: 'あいさつとひとこと', desc: '時間帯に合わせたあいさつと、「買うものが4つあります」のひとことで迎える案。家族のアプリらしい親しみやすさ', html: `
+    <div class="between"><span class="logo" style="font-size:14px">STOCK</span><span class="muted">わが家</span></div>
+    <div style="margin:16px 0 12px"><div style="font-size:22px;font-weight:800">こんばんは、<br>開発者さん</div>
+      <div style="background:#fff;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;border:1px solid var(--line)" class="row"><span style="width:40px;flex:none">${IL.bag}</span><span>買うものが <b style="font-size:18px;color:#2f6d72">4つ</b> あります。<br><span class="muted">カルディで買うものもあります</span></span></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:var(--blue);border-radius:14px;padding:12px"><div class="muted">お買い物リスト</div><b style="font-size:24px">4</b></div>
+      <div style="background:var(--pink);border-radius:14px;padding:12px"><div class="muted">ストックリスト</div><b style="font-size:24px">3</b></div>
+    </div>
+    <div style="background:var(--band);border-radius:14px;padding:10px 12px;margin-top:8px" class="between"><b style="font-size:13px">一覧表</b><span class="muted">7件 ›</span></div>
+    <div style="text-align:center;margin-top:12px">${HOWTO}</div>` },
+
+  { name: '4つのタイル', desc: '正方形のタイルを2×2で並べた案。「使い方」もタイルの1つにして、ホームをすっきりさせる', html: `
+    <div class="logo" style="margin:4px 0 14px">STOCK</div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      ${[['お買い物リスト', '4件', 'var(--blue)', IL.bag], ['ストックリスト', '3件', 'var(--pink)', IL.box], ['一覧表', '7件', '#fff', IL.memo], ['使い方', 'はじめての方へ', 'var(--band)', IL.empty]]
+        .map(([t, s, bg, il]) => `<div style="background:${bg};border-radius:18px;aspect-ratio:1;padding:10px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--line)"><b style="font-size:13px">${t}</b><div style="width:62%;align-self:center">${il}</div><span class="muted">${s}</span></div>`).join('')}
+    </div>
+    <p class="muted" style="text-align:center;margin-top:14px">わが家・開発者 さん</p>` },
+
+  { name: 'お店ごとにまとめる', desc: '買うものを、お店ごとに分けてホームに出す案。買い物に出かける前に、どこで何を買うかが一目で分かる', html: `
+    <div class="between"><span class="logo" style="font-size:16px">STOCK</span>${HOWTO}</div>
+    <div class="between" style="margin:12px 0 6px"><b>買うもの 4件</b><span class="muted">お買い物リスト →</span></div>
+    ${[['どこでも', ['牛乳', 'トイレットペーパー'], 'var(--blue)'], ['スーパー', ['卵'], '#fff7c9'], ['カルディ', ['オートミール'], 'var(--pink)']]
+      .map(([st, list, bg]) => `<div style="background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line)"><span class="chip" style="background:${bg}">${st}</span>${list.map((n) => `<div style="font-size:13px;padding:3px 0 0 4px">・${n}</div>`).join('')}</div>`).join('')}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+      <div style="background:var(--pink);border-radius:14px;padding:10px 12px"><div class="muted">ストック</div><b>3件</b></div>
+      <div style="background:var(--band);border-radius:14px;padding:10px 12px"><div class="muted">一覧表</div><b>7件</b></div></div>` },
+
+  { name: '文字だけでミニマル', desc: 'イラストを控えめにして、大きな文字と余白で見せる案。落ち着いた大人っぽい雰囲気', html: `
+    <div style="padding:10px 4px">
+      <div style="font-size:11px;letter-spacing:.3em;color:var(--sub)">STOCK</div>
+      <div style="font-size:26px;font-weight:800;line-height:1.3;margin:10px 0 26px">買い忘れの<br>ない暮らし。</div>
+      ${[['お買い物リスト', '4', '#2f6d72'], ['ストックリスト', '3', '#9a4652'], ['一覧表', '7', 'var(--text)']]
+        .map(([t, n, col]) => `<div class="between" style="border-top:1px solid var(--line);padding:16px 0"><span style="font-size:16px;font-weight:700">${t}</span><span style="font-size:28px;font-weight:800;color:${col}">${n}<small style="font-size:11px;color:var(--sub)"> 件 →</small></span></div>`).join('')}
+      <div style="border-top:1px solid var(--line);padding-top:14px" class="between"><span class="muted">使い方</span><span style="width:40px;opacity:.9">${IL.empty}</span></div>
+    </div>` },
+
+  { name: '色の面で大胆に', desc: '画面を水色とピンクの大きな面で上下に分けた案。イラストを大きく見せ、ポップで明るい印象に', html: `
+    <div style="position:absolute;inset:0;display:grid;grid-template-rows:auto 1fr 1fr">
+      <div class="between" style="padding:12px 14px;background:var(--bg)"><span class="logo" style="font-size:16px">STOCK</span>${HOWTO}</div>
+      <div style="background:var(--blue);border-radius:0 0 40px 0;padding:14px;position:relative;overflow:hidden">
+        <div style="font-weight:800;font-size:18px;color:#2f6d72">お買い物リスト</div><div style="font-size:40px;font-weight:800;line-height:1">4<small style="font-size:13px"> 件</small></div>
+        <div style="position:absolute;right:-6px;bottom:-8px;width:58%">${IL.bag}</div></div>
+      <div style="background:var(--pink);border-radius:40px 0 0 0;margin-top:-1px;padding:14px;position:relative;overflow:hidden">
+        <div style="font-weight:800;font-size:18px;color:#9a4652">ストックリスト</div><div style="font-size:40px;font-weight:800;line-height:1">3<small style="font-size:13px"> 件</small></div>
+        <div style="position:absolute;right:-4px;bottom:-6px;width:56%">${IL.box}</div>
+        <div style="position:absolute;left:14px;bottom:12px;background:#fff;border-radius:999px;padding:4px 12px;font-size:11px">一覧表 7件 →</div></div>
+    </div>` },
+];
+
+document.getElementById('gallery').innerHTML = [
+  ['bag', '紙袋（お買い物リスト）'], ['box', '箱とねこ（ストックリスト）'], ['fridge', '冷蔵庫'], ['basket', 'かご'], ['memo', 'メモ（一覧表）'], ['empty', '空のとき'],
+].map(([k, t]) => `<figure><div>${IL[k]}</div>${t}</figure>`).join('');
+
+document.getElementById('grid').innerHTML = designs.map((d, i) => `
+  <div class="item">
+    <h2><span class="no">${i + 1}</span>${d.name}</h2>
+    <p class="desc">${d.desc}</p>
+    <div class="phone"><div class="screen">${d.html}</div>${TABBAR}</div>
+  </div>`).join('');
+</script>
+</body>
+</html>
