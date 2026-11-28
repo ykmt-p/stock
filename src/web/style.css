@@ -13,6 +13,7 @@
   --line: #e6dcc8;
   --accent: #8a6d3b;
   --tabbar-h: 64px;
+  --pencil: #4b4b4b;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,12 +50,15 @@ button, input { font: inherit; color: inherit; }
 h1 { font-size: 20px; text-align: center; margin: 4px 0 12px; }
 
 .pill { background: var(--band); border: none; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
-.howto { font-size: 14px; line-height: 1.8; background: #fff; border-radius: 12px; padding: 12px 12px 12px 32px; margin-top: 10px; }
+.howto { font-size: 14px; line-height: 1.7; background: #fff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; list-style: none; }
+.howto li { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.howto .ch { width: 32px; height: 32px; }
 
 .home-h { font-size: 20px; text-align: left; margin: 18px 0 2px; outline: none; }
 .hint.home-hint { text-align: left; margin: 0 0 4px; }
 .shop { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
-.shop i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid #d8ccb4; flex: none; }
+.shop i { width: 13px; height: 13px; margin: 0 6px; border-radius: 4px; border: 1px solid #d8ccb4; background: var(--blue); flex: none; }
+.shop .shop-ch { width: 26px; height: 26px; }
 .shop-name { min-width: 0; overflow-wrap: anywhere; }
 .shop small { flex: none; font-weight: 400; font-size: 12px; color: var(--sub); }
 .home-items { list-style: none; }
@@ -105,7 +109,7 @@ ul.items li:last-child { border-bottom: none; }
 .tag.buy { background: var(--blue); }
 
 .empty { text-align: center; padding: 10px; }
-.empty img { width: 120px; height: auto; }
+.empty .art { width: 120px; height: 120px; }
 .empty p { font-size: 14px; color: var(--sub); }
 
 .del { display: block; margin: 14px auto 0; background: var(--red); color: #fff; border: none; border-radius: 10px; padding: 12px 22px; cursor: pointer; }
@@ -113,13 +117,15 @@ ul.items li:last-child { border-bottom: none; }
 .limit { font-size: 12px; color: var(--red); text-align: center; margin-top: 6px; }
 
 .notice { text-align: center; padding: 40px 10px; line-height: 1.8; }
-.notice img { width: 120px; height: auto; margin: 12px 0; }
+.notice .art { width: 120px; height: 120px; margin: 12px 0; }
 .notice .small { font-size: 13px; color: var(--sub); }
 .notice .pill { margin-top: 14px; }
 
 .banner { background: #fbe3e3; color: var(--red); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
 .banner button { margin-left: auto; background: #fff; border: 1px solid #e8b9b9; border-radius: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 
+.parade { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin-top: 22px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.parade .ch { width: 36px; height: 36px; }
 .foot { text-align: center; font-size: 11px; color: var(--sub); margin-top: 24px; }
 
 .tabbar {
@@ -130,7 +136,6 @@ ul.items li:last-child { border-bottom: none; }
   padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
 }
 .tabbar a { font-size: 11px; color: var(--sub); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; }
-.tabbar a svg { width: 26px; height: 26px; }
 /* 今いる画面のタブにだけ、右上の色の丸を出す */
 .tabbar a .acc { opacity: 0; transition: opacity .2s; }
 .tabbar a[aria-current="page"] .acc { opacity: 1; }
@@ -148,6 +153,9 @@ ul.items li:last-child { border-bottom: none; }
 .toast.error { background: var(--red); }
 .toast button { margin-left: auto; background: none; border: 1px solid #fff8; color: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .toast button[hidden] { display: none; }
+.toast-art { flex: none; display: flex; }
+.toast-art:empty { display: none; }
+.toast-art .ch { width: 30px; height: 28px; }
 
 dialog { margin: auto; border: none; border-radius: 14px; padding: 18px; width: min(320px, calc(100% - 32px)); font-size: 14px; line-height: 1.7; color: var(--text); }
 dialog::backdrop { background: #0006; }
@@ -156,6 +164,10 @@ dialog::backdrop { background: #0006; }
 .dialog-btns .danger { background: var(--red); color: #fff; }
 
 .loading { text-align: center; color: var(--sub); padding: 60px 0; }
+.loading .art { width: 100px; height: 80px; margin-bottom: 12px; }
+.hop { animation: hop 1.6s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(8px) rotate(10deg); } 50% { transform: translateY(-16px) rotate(-14deg); } }
+@media (prefers-reduced-motion: reduce) { .hop { animation: none; } }
 .tabbar[hidden] { display: none; }
 
 .sr-only, .search-box label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -171,8 +183,18 @@ dialog::backdrop { background: #0006; }
 .tag.busy { background: #e8e2d4; color: var(--sub); }
 .suggest .more { font-size: 12px; color: var(--sub); text-align: right; padding: 2px 4px; }
 .suggest .none { margin: 0; }
+.none.with-ch { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.none.with-ch .ch { width: 40px; height: 40px; flex: none; }
 li.flash { background: #fff2c2; transition: background .3s; }
 .add .err:empty { min-height: 0; margin: 0; }
 .suggest-label { font-size: 11px; color: var(--sub); margin: 0 2px 4px; }
 .sug .cnt { margin-left: auto; font-size: 11px; color: var(--sub); background: #fff; border-radius: 999px; padding: 1px 8px; flex: none; }
 .sug .shop-icon { width: 16px; height: 16px; flex: none; }
+
+/* 手描きの絵。線の色は drawCharacter が var(--pencil) で指定する */
+.ch { display: block; flex: none; overflow: visible; }
+.empty .art, .notice .art, .loading .art { margin-left: auto; margin-right: auto; }
+.logo { display: flex; align-items: center; gap: 2px; }
+.logo .logo-ch { width: 42px; height: 34px; }
+.tabbar a .ch { width: 34px; height: 34px; opacity: .6; transition: opacity .2s; }
+.tabbar a[aria-current="page"] .ch { opacity: 1; }

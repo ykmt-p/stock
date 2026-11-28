@@ -21,16 +21,24 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <!-- 手描きの絵の鉛筆の線のゆらぎ。画面の中の絵はすべてこれを参照する -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+  </svg>
   <div class="app">
     <main class="screen" id="screen" tabindex="-1"></main>
     <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
-      <a href="#home" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="acc" cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/><path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/></svg>ホーム</a>
-      <a href="#buy" data-view="buy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="acc" cx="15.5" cy="9" r="6.2" fill="rgb(202,226,227)" stroke="none"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/></svg>買い物</a>
-      <a href="#stock" data-view="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="acc" cx="15.5" cy="8.5" r="6.2" fill="rgb(247,206,208)" stroke="none"/><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></svg>ストック</a>
-      <a href="#all" data-view="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="acc" cx="15.5" cy="9" r="6.2" fill="#f8c457" fill-opacity=".8" stroke="none"/><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg>一覧表</a>
+      <a href="#home" data-view="home"><span data-ch="kuma" data-ch-back="rgba(240,164,58,.6)"></span>ホーム</a>
+      <a href="#buy" data-view="buy"><span data-ch="neko" data-ch-back="rgb(202,226,227)"></span>買い物</a>
+      <a href="#stock" data-view="stock"><span data-ch="rakko" data-ch-back="rgb(247,206,208)"></span>ストック</a>
+      <a href="#all" data-view="all"><span data-ch="kirin" data-ch-back="rgba(248,196,87,.8)"></span>一覧表</a>
     </nav>
     <div class="sr-only" id="sr" aria-live="polite"></div>
     <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toastArt" class="toast-art"></span>
       <span id="toastMsg"></span>
       <button type="button" id="toastBtn" tabindex="-1">元に戻す</button>
     </div>

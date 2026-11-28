@@ -1,9 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512">
-  <rect width="24" height="24" fill="#f4eedf"/>
-  <circle cx="15.6" cy="8.6" r="4.6" fill="#f0a43a" fill-opacity=".65"/>
-  <g transform="translate(4 4.6) scale(.67)" fill="none" stroke="#443322" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3 8l9 4 9-4-9-4z" fill="rgb(247,206,208)" stroke="none"/>
-    <path d="M3 8l9-4 9 4v9l-9 4-9-4z"/>
-    <path d="M3 8l9 4 9-4M12 12v9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
+  <!-- 画像として単独で読み込まれるので、鉛筆の線のゆらぎの定義もこのファイルの中に持つ -->
+  <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+  <rect width="100" height="100" fill="#f4eedf"/>
+  <g transform="translate(50 52) scale(.86) translate(-50 -50)" fill="none" stroke="#4b4b4b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)">
+    <path d="M36 46C30 38 22 34 12 38L4 52L14 48L10 58C18 54 26 52 34 54M64 46C70 38 78 30 88 30L96 40L88 42L94 48C84 50 76 52 66 54"/>
+    <path d="M34 50C34 38 42 32 50 32C60 32 68 40 66 52C64 64 54 70 48 68C38 66 34 60 34 50Z"/>
+    <path d="M45 44v2M55 44v2"/><ellipse cx="50" cy="51" rx="3.2" ry="2.5"/><ellipse cx="50" cy="55.6" rx="3.8" ry="2.8"/>
   </g>
 </svg>

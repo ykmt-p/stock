@@ -36,7 +36,7 @@ Cloudflare Worker（1つ）
 | `src/worker/` | API、認証、CSRF 対策、DB の操作 |
 | `src/web/` | 画面（TypeScript、素の DOM） |
 | `src/shared/` | 画面と API で共有する型と入力の上限 |
-| `public/` | 画像、アイコン、manifest |
+| `public/` | アイコン、manifest |
 | `migrations/` | D1 のスキーマ |
 | `test/` | API のテスト（Vitest、Workers の実行環境で動く） |
 | `docs/` | プラン、完成イメージ、レビューの記録 |
@@ -111,6 +111,6 @@ npm run typecheck # 型チェック
 
 画像（イラスト・アイコン）は、すべてこのアプリのために作ったもの。
 
-- イラスト：`public/images/*.svg`
-- アイコン：`public/icons/icon.svg`（ホーム画面用）、`public/icons/favicon.svg`（ブラウザのタブ用）
+- イラスト：家族の子どもが鉛筆で描いた動物の絵を、SVG に描き写したもの。`src/web/characters.ts` にまとめている（元の絵を取り込んだものに差し替えるときは、この表だけを替える）
+- アイコン：`public/icons/icon.svg`（ホーム画面用）、`public/icons/favicon.svg`（ブラウザのタブ用）。どちらもカモメの絵
 - アイコンの PNG は、SVG から書き出す：`node .tools/export-icons.mjs`

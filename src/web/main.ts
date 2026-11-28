@@ -1,8 +1,9 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
-import { groupByStore, storeColorIndex } from '../shared/groupByStore';
+import { groupByStore } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
 import { pickStoreSuggestions } from '../shared/storeSuggestions';
 import { request, type ApiResult } from './api';
+import { PARADE, drawCharacter, storeCharacter, type CharacterKey } from './characters';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
 type Phase = 'loading' | 'ready' | 'expired' | 'notMember' | 'loadFailed';
@@ -72,10 +73,12 @@ const hideToast = () => {
 
 const showToast = (
   message: string,
-  opts: { undo?: () => void; action?: { label: string; run: () => void }; error?: boolean } = {},
+  opts: { undo?: () => void; action?: { label: string; run: () => void }; error?: boolean; rakko?: boolean } = {},
 ) => {
   clearTimeout(toastTimer);
   $('#toastMsg').textContent = message;
+  // 指定が無ければ消す（前の知らせの絵を残さないため）
+  $('#toastArt').innerHTML = opts.rakko ? drawCharacter('rakko', { white: true, stroke: 4 }) : '';
   $('#toast').classList.toggle('error', !!opts.error);
   const btn = $<HTMLButtonElement>('#toastBtn');
   const run = opts.undo ?? opts.action?.run ?? null;
@@ -271,7 +274,7 @@ const setStatus = (id: number, to: Status, undoable: boolean) => {
       render();
       if (opId !== lastOpId) return;
       if (undoable) {
-        showToast(`「${r.data.item.name}」を${LABEL[to]}に入れました`, { undo: () => setStatus(id, from, false) });
+        showToast(`「${r.data.item.name}」を${LABEL[to]}に入れました`, { undo: () => setStatus(id, from, false), rakko: to === 'stock' });
       } else {
         showToast(`「${r.data.item.name}」を元に戻しました`);
       }
@@ -410,13 +413,9 @@ const deleteSelected = () => {
 
 // ---- 画面 ----
 
-const IMG = '/images/';
-// お店の印の色。「お店の指定なし」は水色に固定し、ほかはお店の比較用の値から3色のどれかに決める
-const STORE_COLORS = ['var(--yellow)', 'var(--pink)', 'var(--green)'];
-
-const logo = () => '<div class="logo">STOCK</div>';
+const logo = () => `<div class="logo">STOCK${drawCharacter('kamome', { stroke: 3.4, className: 'logo-ch' })}</div>`;
 const header = () => `<div class="top">${logo()}</div>`;
-const emptyArt = `<img src="${IMG}empty-basket.svg" alt="" width="120" height="120">`;
+const emptyArt = (key: CharacterKey) => drawCharacter(key, { className: 'art' });
 const crumb = (title: string) => `<div class="crumb"><a href="#home">ホーム</a> › ${title}</div>`;
 const staleBanner = () =>
   state.stale
@@ -425,15 +424,20 @@ const staleBanner = () =>
 const nameAndStore = (x: Item) =>
   `<span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span>`;
 
+const HOWTO: [CharacterKey, string][] = [
+  ['rakko', '家にある品物は、ストックリストに登録します。'],
+  ['neko', '買う必要がある品物は、お買い物リストに登録します。'],
+  ['kuma', '購入したら、ホームかお買い物リストで「買った」を押します。品物がストックリストに入ります。'],
+  ['iruka', '使い切ったら、ストックリストで品物をタップします。品物がお買い物リストに入ります。'],
+  ['kirin', '不要になった品物は、一覧表から削除できます。'],
+  ['niwatori', '購入できるお店が限られる品物は、お店の名前も登録しておくと便利です。'],
+  ['kappa', '登録した品物は、家族全員で共有されます。'],
+];
+
+// 番号を消すと Safari の読み上げがリストとして扱わなくなるため、role="list" で明示する
 const howtoBlock = () => `
-    <ol id="howtoBody" class="howto" ${state.howtoOpen ? '' : 'hidden'}>
-      <li>家にある品物は、ストックリストに登録します。</li>
-      <li>買う必要がある品物は、お買い物リストに登録します。</li>
-      <li>購入したら、ホームかお買い物リストで「買った」を押します。品物がストックリストに入ります。</li>
-      <li>使い切ったら、ストックリストで品物をタップします。品物がお買い物リストに入ります。</li>
-      <li>不要になった品物は、一覧表から削除できます。</li>
-      <li>購入できるお店が限られる品物は、お店の名前も登録しておくと便利です。</li>
-      <li>登録した品物は、家族全員で共有されます。</li>
+    <ol id="howtoBody" class="howto" role="list" ${state.howtoOpen ? '' : 'hidden'}>
+      ${HOWTO.map(([key, text]) => `<li>${drawCharacter(key, { stroke: 3.6 })}<span>${text}</span></li>`).join('')}
     </ol>`;
 
 const homeRow = (x: Item) => {
@@ -457,17 +461,19 @@ const homeView = () => {
         ? `<p class="hint home-hint">「買った」を押すと、品物がストックリストに入ります</p>
       ${groups
         .map((g) => {
-          const color = g.key === null ? 'var(--blue)' : STORE_COLORS[storeColorIndex(g.key, STORE_COLORS.length)];
-          return `<section class="shop-group"><h2 class="shop"><i style="background:${color}"></i><span class="shop-name">${esc(g.name)}</span><small>${g.items.length}件</small></h2>
+          // お店が決まっていないことが分かるよう、「お店の指定なし」だけは絵ではなく水色の四角にする
+          const mark = g.key === null ? '<i></i>' : drawCharacter(storeCharacter(g.key), { stroke: 4, className: 'shop-ch' });
+          return `<section class="shop-group"><h2 class="shop">${mark}<span class="shop-name">${esc(g.name)}</span><small>${g.items.length}件</small></h2>
             <ul class="home-items">${g.items.map(homeRow).join('')}</ul></section>`;
         })
         .join('')}`
-        : `<div class="empty home-empty">${emptyArt}<p><b>買うものはありません</b></p><p class="small">お買い物リストで追加できます</p><a class="to-buy" href="#buy">お買い物リストへ</a></div>`
+        : `<div class="empty home-empty">${emptyArt('neko')}<p><b>買うものはありません</b></p><p class="small">お買い物リストで追加できます</p><a class="to-buy" href="#buy">お買い物リストへ</a></div>`
     }
     <div class="home-cards">
       <a class="home-card stock" href="#stock"><small>ストック</small><b>${ns}件</b></a>
       <a class="home-card all" href="#all"><small>一覧表</small><b>${state.items.length}件</b></a>
     </div>
+    <div class="parade">${PARADE.map((key) => drawCharacter(key, { stroke: 3.6 })).join('')}</div>
     ${state.me ? `<p class="foot">${esc(state.me.householdName)}・${esc(state.me.displayName)} さん</p>` : ''}`;
 };
 
@@ -480,7 +486,7 @@ const rowButton = (x: Item, status: Status) => `<li><button type="button" class=
 const listArea = (status: Status) => {
   const all = state.items.filter((x) => x.status === status);
   if (!all.length) {
-    return `${staleBanner()}<div class="empty">${emptyArt}<p>${LABEL[status]}は空です</p></div>`;
+    return `${staleBanner()}<div class="empty">${emptyArt(status === 'buy' ? 'neko' : 'rakko')}<p>${LABEL[status]}は空です</p></div>`;
   }
   const otherName = LABEL[status === 'buy' ? 'stock' : 'buy'];
   return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」になり、品物が${otherName}に入ります</p>
@@ -511,8 +517,8 @@ const suggestArea = () => {
   const q = currentQuery();
   const { shown, more } = itemSuggestions();
   if (!shown.length) {
-    const none = state.view === 'all' ? '一致する品物はありません' : `「${esc(q)}」はまだありません。追加ボタンで追加できます`;
-    return `<div class="suggest"><p class="none">${none}</p></div>`;
+    if (state.view === 'all') return `<div class="suggest"><p class="none with-ch">${drawCharacter('kirin', { stroke: 3.6 })}<span>一致する品物はありません</span></p></div>`;
+    return `<div class="suggest"><p class="none">「${esc(q)}」はまだありません。追加ボタンで追加できます</p></div>`;
   }
   return `<div class="suggest"><p class="suggest-label">品物の候補</p><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
 };
@@ -533,7 +539,7 @@ const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]
 
 const allArea = () => {
   if (!state.items.length) {
-    return `${staleBanner()}<div class="empty">${emptyArt}<p>まだ何も登録されていません</p></div>`;
+    return `${staleBanner()}<div class="empty">${emptyArt('kirin')}<p>まだ何も登録されていません</p></div>`;
   }
   const n = state.selected.size;
   return `${staleBanner()}
@@ -574,7 +580,7 @@ const syncForm = () => {
 };
 
 const noticeView = (title: string, body: string, button?: { action: string; label: string }) =>
-  `${header()}<div class="notice" role="alert"><img src="${IMG}trouble-cloud.svg" alt="" width="120" height="120">
+  `${header()}<div class="notice" role="alert">${emptyArt('oni')}
     <p><b>${title}</b></p><p class="small">${body}</p>
     ${button ? `<button type="button" class="pill" data-action="${button.action}">${button.label}</button>` : ''}</div>`;
 
@@ -635,7 +641,7 @@ function render() {
   const ready = state.phase === 'ready';
   $('#tabbar').hidden = !ready;
 
-  if (state.phase === 'loading') screen.innerHTML = `${header()}<p class="loading">読み込み中…</p>`;
+  if (state.phase === 'loading') screen.innerHTML = `${header()}<div class="loading">${drawCharacter('iruka', { className: 'art hop' })}<p>読み込み中…</p></div>`;
   else if (state.phase === 'expired')
     screen.innerHTML = noticeView('ログインの有効期限が切れました', 'もう一度ログインしてください。', { action: 'relogin', label: 'ログインし直す' });
   else if (state.phase === 'notMember')
@@ -873,6 +879,10 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- 起動 ----
 
+// タブの絵。選んでいる画面だけ後ろの色の丸が出る（CSS の .acc）
+document.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => {
+  el.outerHTML = drawCharacter(el.dataset.ch as CharacterKey, { stroke: 4, back: el.dataset.chBack });
+});
 state.view = viewFromHash();
 render();
 void request<Me>('GET', '/api/me').then((r) => {
