@@ -30,7 +30,9 @@ const state = {
   // 候補を選んだ・Esc を押した後は、次に入力するまで候補の欄を閉じておく
   suggestClosed: false,
   // 「入力に戻す」で別の画面へ移ったとき、移った先の入力欄に入れる内容
-  restoreOnArrive: null as { name: string; store: string } | null,
+  // 一覧表で候補から移った行を目立たせる。描き直しても終わりの時刻までは残す
+  flash: null as { id: number; until: number } | null,
+  restoreOnArrive: null as { name: string; store: string; error: string } | null,
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -217,9 +219,10 @@ const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: (
 // ---- 操作 ----
 
 const nextFocusKey = (id: number): string => {
-  const btns = [...document.querySelectorAll<HTMLElement>('[data-move]')];
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-move]')];
   const i = btns.findIndex((b) => b.dataset.move === String(id));
-  const next = btns[i + 1] ?? btns[i - 1];
+  // 処理中で押せない行にはフォーカスを移せないので飛ばす
+  const next = btns.slice(i + 1).find((b) => !b.disabled) ?? btns.slice(0, Math.max(i, 0)).reverse().find((b) => !b.disabled);
   return next ? `move-${next.dataset.move}` : 'fName';
 };
 
@@ -311,13 +314,8 @@ const addItem = async (status: Status) => {
       else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
       return;
     }
-    if (r.kind === 'error' && r.code === 'invalid_input' && state.view === status) {
-      state.addError = r.message;
-      render();
-      return;
-    }
     if (r.kind === 'error' && r.code !== 'not_member') {
-      restoreAfterAddFailure(status, sent, sentStore, r.message);
+      restoreAfterAddFailure(status, sent, sentStore, r.message, r.code === 'invalid_input');
       return;
     }
     handleFailure(r, () => {});
@@ -325,12 +323,24 @@ const addItem = async (status: Status) => {
 };
 
 // 保存されなかったことが確実なときの入力の戻し方。利用者が新しく入力した内容は勝手に上書きしない
-const restoreAfterAddFailure = (status: Status, sent: { name: string; store: string }, sentStore: string, message: string) => {
+// 入力の誤り（invalid_input）は、送った内容を入力欄に戻したときだけ、入力欄の下に理由を出す
+const restoreAfterAddFailure = (
+  status: Status,
+  sent: { name: string; store: string },
+  sentStore: string,
+  message: string,
+  inputError: boolean,
+) => {
+  const fill = () => {
+    state.draft = { ...sent };
+    state.suggestClosed = true;
+    state.addError = inputError ? message : '';
+  };
   const unchanged = state.draft.name === sent.name && state.draft.store === sent.store;
   if (state.view === status && (unchanged || (!state.draft.name.trim() && state.draft.store === sentStore))) {
-    state.draft = { ...sent };
+    fill();
     render();
-    showToast(message, { error: true });
+    if (!inputError) showToast(message, { error: true });
     return;
   }
   render();
@@ -340,11 +350,11 @@ const restoreAfterAddFailure = (status: Status, sent: { name: string; store: str
       label: '入力に戻す',
       run: () => {
         if (state.view === status) {
-          state.draft = { ...sent };
+          fill();
           render();
           document.querySelector<HTMLInputElement>('#fName')?.focus();
         } else {
-          state.restoreOnArrive = { ...sent };
+          state.restoreOnArrive = { ...sent, error: inputError ? message : '' };
           location.hash = status;
         }
       },
@@ -474,7 +484,7 @@ const allArea = () => {
   return `${staleBanner()}
     <ul class="items">${state.items
       .map(
-        (x) => `<li id="row-${x.id}"><label class="rowbtn">
+        (x) => `<li id="row-${x.id}"${state.flash && state.flash.id === x.id && Date.now() < state.flash.until ? ' class="flash"' : ''}><label class="rowbtn">
           <input type="checkbox" data-sel="${x.id}" data-focus="sel-${x.id}" ${state.selected.has(x.id) ? 'checked' : ''}>
           ${nameAndStore(x)}
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
@@ -578,8 +588,14 @@ const pickSuggestion = (id: number) => {
     const row = document.getElementById(`row-${id}`);
     if (!row) return;
     row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const flash = { id, until: Date.now() + 2000 };
+    state.flash = flash;
     row.classList.add('flash');
-    setTimeout(() => document.getElementById(`row-${id}`)?.classList.remove('flash'), 2000);
+    setTimeout(() => {
+      if (state.flash !== flash) return;
+      state.flash = null;
+      document.getElementById(`row-${id}`)?.classList.remove('flash');
+    }, 2000);
     row.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
     // 色だけに頼らず、移動したことを読み上げで伝える
     say(`「${item.name}」の位置に移動しました`);
@@ -627,19 +643,26 @@ screen.addEventListener('click', (e) => {
   }
 });
 
+// 入力のたびに描き直すのは候補の欄だけ（一覧は作り直さない）
+const renderSuggestOnly = () => {
+  $('#suggestArea').innerHTML = suggestArea();
+  syncForm();
+  announce();
+};
+
 screen.addEventListener('input', (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === 'fName') {
     state.draft.name = t.value;
     state.addError = '';
     state.suggestClosed = false;
-    render();
+    renderSuggestOnly();
   } else if (t.id === 'fStore') {
     state.draft.store = t.value;
   } else if (t.id === 'fSearch') {
     state.allQuery = t.value;
     state.suggestClosed = false;
-    render();
+    renderSuggestOnly();
   }
 });
 
@@ -716,7 +739,10 @@ window.addEventListener('hashchange', () => {
   state.allQuery = '';
   state.suggestClosed = false;
   if (state.restoreOnArrive) {
-    state.draft = state.restoreOnArrive;
+    const { name, store, error } = state.restoreOnArrive;
+    state.draft = { name, store };
+    state.addError = error;
+    state.suggestClosed = true;
     state.restoreOnArrive = null;
   }
   lastAnnounced = '';
