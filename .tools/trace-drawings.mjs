@@ -1,6 +1,7 @@
 // 鉛筆で描いた絵の写真から、線の形をそのまま拾って SVG のパスにする。
-// 使い方: node .tools/trace-drawings.mjs <設定の JSON> <出力の JSON>
+// 使い方: node .tools/trace-drawings.mjs <設定の JSON> <出力の JSON> [選んだ案の JSON]
 //   設定: [{ "key": "neko", "file": "元の絵/neko.jpg", "crop": [左, 上, 右, 下] }]（crop は 0〜1 の割合。名前の文字を外すのに使う）
+//   選んだ案: { "neko": 4, ... }（VARIANTS の番号）。渡すと、その案を元に少しずつ変えた案（REFINE）を出す
 // 画像の読み込みは macOS の sips で BMP に変えて行う（追加の部品を入れずに済むため）。
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -145,6 +146,18 @@ export const VARIANTS = [
   { id: 9, label: '線を細く', t: 0.16, eps: 1, smooth: true, shrink: true },
 ];
 
+// 選んだ案を元に、1か所ずつ変えた案。stroke は描くときに輪郭へ足す線の太さ（線を少し太く見せる）
+export const refine = (base) => [
+  { ...base, id: 1, label: '選んだ案（そのまま）' },
+  { ...base, id: 2, label: 'もっと薄い線まで拾う', t: base.t - 0.03 },
+  { ...base, id: 3, label: '少し濃い線だけ', t: base.t + 0.03 },
+  base.smooth
+    ? { ...base, id: 4, label: 'もっとなめらか', eps: 1.8 }
+    : { ...base, id: 4, label: 'もっと細かく（ぎざぎざを残す）', eps: 0.5 },
+  { ...base, id: 5, label: '小さな点・汚れを消す', minScale: 4 },
+  { ...base, id: 6, label: '線を少し太く', stroke: 0.8 },
+];
+
 const trace = (img, ink, crop, v) => {
   const { w, h } = img;
   const [cl, ct, cr, cb] = [crop[0] * w, crop[1] * h, crop[2] * w, crop[3] * h].map(Math.round);
@@ -153,7 +166,7 @@ const trace = (img, ink, crop, v) => {
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) bin[y * cw + x] = ink[(y + ct) * w + x + cl] > v.t ? 1 : 0;
   if (v.grow) bin = morph(bin, cw, ch, true);
   if (v.shrink) bin = morph(bin, cw, ch, false);
-  dropSmall(bin, cw, ch, Math.max(12, Math.round((cw * ch) / 4000)));
+  dropSmall(bin, cw, ch, Math.max(12, Math.round((cw * ch) / 4000)) * (v.minScale ?? 1));
   // 線のある範囲だけを、余白を残して 100×100 に収める
   let x0 = cw, y0 = ch, x1 = 0, y1 = 0;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (bin[y * cw + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
@@ -163,13 +176,15 @@ const trace = (img, ink, crop, v) => {
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const [conf, out] = process.argv.slice(2);
+  const [conf, out, pickedFile] = process.argv.slice(2);
+  const picked = pickedFile ? JSON.parse(readFileSync(pickedFile, 'utf8')) : null;
   const base = dirname(resolve(conf));
   const result = {};
   for (const c of JSON.parse(readFileSync(conf, 'utf8'))) {
     const img = readBmp(join(base, c.file));
     const ink = inkMap(img);
-    result[c.key] = VARIANTS.map((v) => ({ id: v.id, label: v.label, d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v) }));
+    const list = picked ? refine(VARIANTS.find((v) => v.id === picked[c.key])) : VARIANTS;
+    result[c.key] = list.map((v) => ({ id: v.id, label: v.label, stroke: v.stroke ?? 0, d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v) }));
     console.log(c.key, result[c.key].map((r) => r.d.length).join(' '));
   }
   writeFileSync(out, JSON.stringify(result));
