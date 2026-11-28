@@ -582,8 +582,16 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   el.focus({ preventScroll: true });
   if (el instanceof HTMLInputElement && f.start !== null) el.setSelectionRange(f.start, f.end);
   // 描き直しで並びが変わり、戻した先が画面の外に出たときだけ、見える位置まで動かす（下のタブに隠れる分は CSS の scroll-margin で避ける）
+  // 下の固定タブと、表示中の通知の上端までを「見える範囲」とする
   const r = el.getBoundingClientRect();
-  if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'nearest' });
+  const tabbar = document.querySelector<HTMLElement>('#tabbar');
+  const toast = document.querySelector<HTMLElement>('#toast.show');
+  const bottom = Math.min(
+    window.innerHeight,
+    tabbar && !tabbar.hidden ? tabbar.getBoundingClientRect().top : Infinity,
+    toast ? toast.getBoundingClientRect().top : Infinity,
+  );
+  if (r.top < 0 || r.bottom > bottom) el.scrollIntoView({ block: 'nearest' });
 };
 
 function render() {
