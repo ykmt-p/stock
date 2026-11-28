@@ -4,6 +4,8 @@
 //   選んだ案: { "neko": 4, ... }（VARIANTS の番号）か、{ "neko": { "base": 4, "stroke": 0.8 } }（番号＋変えた値）。
 //   渡すと、その案を元に少しずつ変えた案を出す（1回目の選択には refine、2回目以降の選択には refineMore、
 //   "mode": "clean" を付けると汚れの消し方を変えた refineClean）。選んだ案に無い子は出さない
+//   出力の名前が .ts のときは、選んだ案をそのまま1つずつ線にして、アプリが読む TypeScript を書き出す
+//     例: node .tools/trace-drawings.mjs docs/02_デザイン/元の絵/切り抜き.json src/web/characterPaths.ts docs/02_デザイン/元の絵/選んだ案_決定.json
 // 画像の読み込みは macOS の sips で BMP に変えて行う（追加の部品を入れずに済むため）。
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -234,11 +236,18 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const picked = pickedFile ? JSON.parse(readFileSync(pickedFile, 'utf8')) : null;
   const base = dirname(resolve(conf));
   const result = {};
+  const final = out.endsWith('.ts');
   for (const c of JSON.parse(readFileSync(conf, 'utf8'))) {
     const img = readBmp(join(base, c.file));
     const ink = inkMap(img);
     const p = picked?.[c.key];
     if (picked && p === undefined) continue;
+    if (final) {
+      const v = { ...VARIANTS.find((x) => x.id === p.base), ...p };
+      result[c.key] = { d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v), outline: v.stroke ?? 0 };
+      console.log(c.key, result[c.key].d.length);
+      continue;
+    }
     const list = p === undefined ? VARIANTS
       : p.mode === 'clean' ? refineClean({ ...VARIANTS.find((v) => v.id === p.base), ...p })
       : typeof p === 'number' ? refine(VARIANTS.find((v) => v.id === p))
@@ -246,5 +255,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     result[c.key] = list.map((v) => ({ id: v.id, label: v.label, stroke: v.stroke ?? 0, d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v) }));
     console.log(c.key, result[c.key].map((r) => r.d.length).join(' '));
   }
-  writeFileSync(out, JSON.stringify(result));
+  writeFileSync(out, final
+    ? `// .tools/trace-drawings.mjs が、元の絵の写真から書き出したもの。手で書き換えない\n// d: 鉛筆の線の形（塗りつぶす輪郭、100×100）、outline: 線を少し太く見せるために輪郭へ足す線の太さ\nexport const CHARACTER_PATHS = ${JSON.stringify(result, null, 1)} as const;\n`
+    : JSON.stringify(result));
 }

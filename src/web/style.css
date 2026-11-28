@@ -192,7 +192,7 @@ li.flash { background: #fff2c2; transition: background .3s; }
 .sug .cnt { margin-left: auto; font-size: 11px; color: var(--sub); background: #fff; border-radius: 999px; padding: 1px 8px; flex: none; }
 .sug .shop-icon { width: 16px; height: 16px; flex: none; }
 
-/* 手描きの絵。線の色は drawCharacter が var(--pencil) で指定する */
+/* 手描きの絵。線の色は drawCharacter が var(--pencil) で指定する（白い線は知らせの帯の上だけ） */
 .ch { display: block; flex: none; overflow: visible; }
 .empty .art, .notice .art, .loading .art { margin-left: auto; margin-right: auto; }
 .logo { display: flex; align-items: center; gap: 2px; }

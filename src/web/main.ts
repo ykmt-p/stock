@@ -3,7 +3,7 @@ import { groupByStore } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
 import { pickStoreSuggestions } from '../shared/storeSuggestions';
 import { request, type ApiResult } from './api';
-import { PARADE, drawCharacter, storeCharacter, type CharacterKey } from './characters';
+import { PARADE, drawCharacter, installCharacterSymbols, storeCharacter, type CharacterKey } from './characters';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
 type Phase = 'loading' | 'ready' | 'expired' | 'notMember' | 'loadFailed';
@@ -78,7 +78,7 @@ const showToast = (
   clearTimeout(toastTimer);
   $('#toastMsg').textContent = message;
   // 指定が無ければ消す（前の知らせの絵を残さないため）
-  $('#toastArt').innerHTML = opts.rakko ? drawCharacter('rakko', { white: true, stroke: 4 }) : '';
+  $('#toastArt').innerHTML = opts.rakko ? drawCharacter('rakko', { white: true, bold: 2 }) : '';
   $('#toast').classList.toggle('error', !!opts.error);
   const btn = $<HTMLButtonElement>('#toastBtn');
   const run = opts.undo ?? opts.action?.run ?? null;
@@ -413,7 +413,7 @@ const deleteSelected = () => {
 
 // ---- 画面 ----
 
-const logo = () => `<div class="logo">STOCK${drawCharacter('kamome', { stroke: 3.4, className: 'logo-ch' })}</div>`;
+const logo = () => `<div class="logo">STOCK${drawCharacter('kamome', { bold: 1.2, className: 'logo-ch' })}</div>`;
 const header = () => `<div class="top">${logo()}</div>`;
 const emptyArt = (key: CharacterKey) => drawCharacter(key, { className: 'art' });
 const crumb = (title: string) => `<div class="crumb"><a href="#home">ホーム</a> › ${title}</div>`;
@@ -437,7 +437,7 @@ const HOWTO: [CharacterKey, string][] = [
 // 番号を消すと Safari の読み上げがリストとして扱わなくなるため、role="list" で明示する
 const howtoBlock = () => `
     <ol id="howtoBody" class="howto" role="list" ${state.howtoOpen ? '' : 'hidden'}>
-      ${HOWTO.map(([key, text]) => `<li>${drawCharacter(key, { stroke: 3.6 })}<span>${text}</span></li>`).join('')}
+      ${HOWTO.map(([key, text]) => `<li>${drawCharacter(key, { bold: 1.5 })}<span>${text}</span></li>`).join('')}
     </ol>`;
 
 const homeRow = (x: Item) => {
@@ -462,7 +462,7 @@ const homeView = () => {
       ${groups
         .map((g) => {
           // お店が決まっていないことが分かるよう、「お店の指定なし」だけは絵ではなく水色の四角にする
-          const mark = g.key === null ? '<i></i>' : drawCharacter(storeCharacter(g.key), { stroke: 4, className: 'shop-ch' });
+          const mark = g.key === null ? '<i></i>' : drawCharacter(storeCharacter(g.key), { bold: 2, className: 'shop-ch' });
           return `<section class="shop-group"><h2 class="shop">${mark}<span class="shop-name">${esc(g.name)}</span><small>${g.items.length}件</small></h2>
             <ul class="home-items">${g.items.map(homeRow).join('')}</ul></section>`;
         })
@@ -473,7 +473,7 @@ const homeView = () => {
       <a class="home-card stock" href="#stock"><small>ストック</small><b>${ns}件</b></a>
       <a class="home-card all" href="#all"><small>一覧表</small><b>${state.items.length}件</b></a>
     </div>
-    <div class="parade">${PARADE.map((key) => drawCharacter(key, { stroke: 3.6 })).join('')}</div>
+    <div class="parade">${PARADE.map((key) => drawCharacter(key, { bold: 1.5 })).join('')}</div>
     ${state.me ? `<p class="foot">${esc(state.me.householdName)}・${esc(state.me.displayName)} さん</p>` : ''}`;
 };
 
@@ -517,7 +517,7 @@ const suggestArea = () => {
   const q = currentQuery();
   const { shown, more } = itemSuggestions();
   if (!shown.length) {
-    if (state.view === 'all') return `<div class="suggest"><p class="none with-ch">${drawCharacter('kirin', { stroke: 3.6 })}<span>一致する品物はありません</span></p></div>`;
+    if (state.view === 'all') return `<div class="suggest"><p class="none with-ch">${drawCharacter('kirin', { bold: 1.5 })}<span>一致する品物はありません</span></p></div>`;
     return `<div class="suggest"><p class="none">「${esc(q)}」はまだありません。追加ボタンで追加できます</p></div>`;
   }
   return `<div class="suggest"><p class="suggest-label">品物の候補</p><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
@@ -879,9 +879,10 @@ document.addEventListener('visibilitychange', () => {
 
 // ---- 起動 ----
 
+installCharacterSymbols();
 // タブの絵。選んでいる画面だけ後ろの色の丸が出る（CSS の .acc）
 document.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => {
-  el.outerHTML = drawCharacter(el.dataset.ch as CharacterKey, { stroke: 4, back: el.dataset.chBack });
+  el.outerHTML = drawCharacter(el.dataset.ch as CharacterKey, { bold: 2, back: el.dataset.chBack });
 });
 state.view = viewFromHash();
 render();

@@ -21,13 +21,6 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <!-- 手描きの絵の鉛筆の線のゆらぎ。画面の中の絵はすべてこれを参照する -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
-    </filter>
-  </svg>
   <div class="app">
     <main class="screen" id="screen" tabindex="-1"></main>
     <nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
