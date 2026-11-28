@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>完成イメージ（一覧表の削除ボタン）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; --red:rgb(203,50,51); --blue:rgb(202,226,227); --pink:rgb(247,206,208); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 60px;line-height:1.6}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:360px;max-width:100%;background:#fff;border-radius:16px;padding:20px;font-size:14px}
+  .panel h2{font-size:16px;margin:16px 0 6px}.panel h2:first-child{margin-top:0}
+  .panel ul{padding-left:18px}
+  .panel button{font:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer}
+  .phone{width:375px;max-width:100%;height:760px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:16px 16px 90px}
+  .screen.with-bar{padding-bottom:160px}
+  .crumb{font-size:12px;color:var(--sub)}
+  h1{font-size:20px;text-align:center;margin:2px 0 8px}
+  .search{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:15px;cursor:pointer}
+  .row input{width:20px;height:20px;accent-color:var(--red)}
+  .row .st{font-size:12px;color:var(--sub);margin-left:6px}
+  .tag{margin-left:auto;font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .tag.buy{background:var(--blue)}.tag.stock{background:var(--pink)}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:62px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);font-size:11px;color:var(--sub);text-align:center;padding-top:8px}
+  .tabbar .on{color:var(--text);font-weight:700}
+  .tabbar i{display:block;width:26px;height:26px;margin:0 auto 2px;border-radius:50%;background:#eee6d6}
+  .tabbar .on i{background:#f8c457cc}
+  /* 削除の帯 */
+  .delbar{position:absolute;left:0;right:0;bottom:62px;background:#fffdf9;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:8px 12px;transform:translateY(110%);transition:transform .2s;z-index:3}
+  .delbar.show{transform:none}
+  .delbar .limit{font-size:12px;color:var(--red);text-align:center;margin-bottom:4px}
+  .delbar .btns{display:flex;gap:8px}
+  .delbar button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:11px 12px;cursor:pointer}
+  .delbar .clear{background:var(--band);color:var(--text)}
+  .delbar .del{flex:1;background:var(--red);color:#fff}
+  .delbar button:disabled{opacity:.6;cursor:progress}
+  .toast{position:absolute;left:12px;right:12px;bottom:78px;background:#3b3329;color:#fff;border-radius:12px;padding:11px 14px;font-size:13.5px;opacity:0;transition:.2s;pointer-events:none;z-index:4}
+  .toast.show{opacity:1}
+  .toast.above{bottom:150px}
+  dialog{margin:auto;border:none;border-radius:14px;padding:18px;width:300px;font:inherit;font-size:14px;color:var(--text)}
+  dialog::backdrop{background:#0006}
+  dialog .b{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  dialog button{border:none;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;background:var(--band)}
+  dialog .danger{background:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone">
+    <div class="screen" id="screen">
+      <div class="crumb">ホーム › 一覧表</div>
+      <h1>一覧表</h1>
+      <input class="search" id="search" placeholder="品名・お店で探す">
+      <div id="list"></div>
+    </div>
+    <div class="delbar" id="delbar">
+      <p class="limit" id="limit" hidden>一度に削除できるのは100件までです</p>
+      <div class="btns"><button type="button" class="clear" id="clear">選択を解除</button><button type="button" class="del" id="del">選んだ0件を削除</button></div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="tabbar"><div><i></i>ホーム</div><div><i></i>買い物</div><div><i></i>ストック</div><div class="on"><i></i>一覧表</div></div>
+  </div>
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>一覧表で品物を選ぶと、画面の下（タブのすぐ上）に削除の帯が出ます。一覧をどこまでスクロールしていても、そのまま削除できます。確認事項は推奨案（選んだときだけ出す・「選択を解除」あり・タブの上）で描いています。</p>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>品物を選ぶ → 帯が出る。件数が変わる</li>
+      <li>一覧を下までスクロールしても、帯は同じ位置。いちばん下の品物も選べる</li>
+      <li>「選んだ◯件を削除」→ 確認 →「削除する」で帯が消え、知らせが出る</li>
+      <li>「選択を解除」で帯が消える</li>
+    </ul>
+    <h2>状態を見る</h2>
+    <button id="many">100件選んだとき</button>
+    <button id="err">帯が出ているときの知らせ</button>
+    <button id="reset">最初に戻す</button>
+  </aside>
+</div>
+<dialog id="confirm"><p id="msg"></p><div class="b"><button id="no">やめる</button><button class="danger" id="yes">削除する</button></div></dialog>
+<script>
+const names = ['トイレの芳香剤 消臭力 エアリーブーケ','電池 単4','わさび','レモン塩','珪藻土マット','キッチンポリ袋','キッチンペーパー','ブロッコリー','洗濯槽 洗浄','ボタン電池 LR41','オキシクリーン','トリートメント','20L ゴミ袋','風呂釜クリーナー','ビオレ 泡ハンドソープ','料理用の清酒','ニュートロジーナ','キッチンポリ袋 35×21','風呂ブラシの先','バスマジックリン','肉団子','キッチン手袋 M','めんつゆ(3倍濃縮)','オイスターソース','ごま油','味ぽん','黒い袋','サラダ油','歯間ブラシ','にんじん'];
+const stores = { 3: 'プラント', 26: 'seria' };
+let items, sel = new Set(), timer;
+const reset = () => { items = names.map((n, i) => ({ id: i + 1, name: n, store: stores[i] || '', status: i < 6 ? 'buy' : 'stock' })); sel = new Set(); render(); };
+const $ = (s) => document.querySelector(s);
+function render() {
+  $('#list').innerHTML = items.map((x) => `<label class="row"><input type="checkbox" data-id="${x.id}" ${sel.has(x.id) ? 'checked' : ''}><span>${x.name}${x.store ? `<span class="st">${x.store}</span>` : ''}</span><span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label>`).join('');
+  const n = sel.size;
+  $('#delbar').classList.toggle('show', n > 0);
+  $('#screen').classList.toggle('with-bar', n > 0);
+  $('#del').textContent = `選んだ${n}件を削除`;
+  $('#limit').hidden = n < 100;
+  $('#toast').classList.toggle('above', n > 0);
+}
+const toast = (m) => { $('#toast').textContent = m; $('#toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('#toast').classList.remove('show'), 3000); };
+$('#list').addEventListener('change', (e) => { const id = +e.target.dataset.id; e.target.checked ? sel.add(id) : sel.delete(id); render(); });
+$('#clear').onclick = () => { sel.clear(); render(); $('#search').focus(); };
+$('#del').onclick = () => { const ns = items.filter((x) => sel.has(x.id)).map((x) => x.name); $('#msg').innerHTML = `次の${ns.length}件を削除します。元に戻せません。<br><b>${ns.slice(0, 8).join('、')}${ns.length > 8 ? ' ほか' : ''}</b>`; $('#confirm').showModal(); $('#no').focus(); };
+$('#no').onclick = () => { $('#confirm').close(); $('#del').focus(); };
+$('#yes').onclick = () => {
+  $('#confirm').close(); const n = sel.size;
+  $('#del').disabled = true; $('#clear').disabled = true; $('#del').textContent = '削除中…';
+  setTimeout(() => { items = items.filter((x) => !sel.has(x.id)); sel.clear(); $('#del').disabled = false; $('#clear').disabled = false; render(); $('#search').focus(); toast(`${n}件を削除しました`); }, 700);
+};
+$('#many').onclick = () => { sel = new Set(items.map((x) => x.id)); render(); $('#del').textContent = '選んだ100件を削除'; $('#limit').hidden = false; };
+$('#err').onclick = () => { if (!sel.size) { sel.add(1); render(); } toast('削除できませんでした。通信を確認してください'); };
+$('#reset').onclick = reset;
+reset();
+</script>
+</body>
+</html>
