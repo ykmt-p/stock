@@ -20,6 +20,8 @@ const state = {
   adding: false,
   deleting: false,
   pending: new Set<number>(),
+  // 追加の処理中の品名（比較用の値）。まだ id の無い品物への操作を重ねないために使う
+  pendingKeys: new Set<string>(),
   selected: new Set<number>(),
   howtoOpen: false,
   stale: false,
@@ -83,6 +85,10 @@ let writesInFlight = 0;
 let writeVersion = 0;
 let reloadWanted = false;
 let lastOpId = 0;
+let listRequestId = 0;
+
+const isBusy = (item: Item) => state.pending.has(item.id) || state.pendingKeys.has(toNameKey(item.name));
+const BUSY_MESSAGE = 'この品物は処理中です。少し待ってからもう一度お試しください';
 
 const enqueueWrite = (task: () => Promise<void>) => {
   writesInFlight++;
@@ -116,8 +122,11 @@ const reload = async (): Promise<void> => {
     reloadWanted = true;
     return;
   }
+  const requestId = ++listRequestId;
   const version = writeVersion;
   const r = await request<{ items: Item[] }>('GET', '/api/items');
+  // 後から始めた読み直しがあれば、そちらの結果だけを使う
+  if (requestId !== listRequestId) return;
   if (writeVersion !== version) {
     if (writesInFlight > 0) reloadWanted = true;
     else void reload();
@@ -176,7 +185,7 @@ const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: (
 
 const setStatus = (id: number, to: Status, undoable: boolean) => {
   const item = findItem(id);
-  if (!item || state.pending.has(id) || item.status === to) return;
+  if (!item || isBusy(item) || item.status === to) return;
   const opId = startOp();
   const from = item.status;
   item.status = to;
@@ -223,15 +232,26 @@ const addItem = async (status: Status) => {
     return;
   }
 
+  const key = toNameKey(name);
+  const before = state.items.find((x) => toNameKey(x.name) === key);
+  if (before && isBusy(before)) {
+    state.addError = BUSY_MESSAGE;
+    render();
+    return;
+  }
   const opId = startOp();
   const sent = { name: state.draft.name, store: state.draft.store };
+  const beforeStatus = before?.status;
   state.adding = true;
+  state.pendingKeys.add(key);
+  if (before) state.pending.add(before.id);
   render();
 
   enqueueWrite(async () => {
-    const before = state.items.find((x) => toNameKey(x.name) === toNameKey(name));
     const r = await request<{ item: Item; created: boolean }>('POST', '/api/items', { name, store, status });
     state.adding = false;
+    state.pendingKeys.delete(key);
+    if (before) state.pending.delete(before.id);
 
     if (r.kind === 'ok') {
       const { item, created } = r.data;
@@ -243,7 +263,7 @@ const addItem = async (status: Status) => {
       if (unchanged) document.querySelector<HTMLInputElement>('#fName')?.focus();
       if (opId !== lastOpId) return;
       if (created) showToast(`「${item.name}」を追加しました`);
-      else if (before?.status === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
+      else if (beforeStatus === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
       else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
       return;
     }
@@ -259,6 +279,10 @@ const addItem = async (status: Status) => {
 const deleteSelected = () => {
   const ids = [...state.selected];
   if (!ids.length || state.deleting) return;
+  if (state.items.some((x) => state.selected.has(x.id) && isBusy(x))) {
+    showToast(BUSY_MESSAGE, { error: true });
+    return;
+  }
   const opId = startOp();
   state.deleting = true;
   for (const id of ids) state.pending.add(id);
@@ -342,7 +366,7 @@ const listView = (status: Status) => {
       <ul class="items">${list
         .map(
           (x) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
-            ${state.pending.has(x.id) ? 'disabled aria-busy="true"' : ''}
+            ${isBusy(x) ? 'disabled aria-busy="true"' : ''}
             aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を${ACTION[status]}にする">
             ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`,
         )
