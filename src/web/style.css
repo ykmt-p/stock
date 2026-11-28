@@ -108,7 +108,10 @@ ul.items li:last-child { border-bottom: none; }
   padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
 }
 .tabbar a { font-size: 11px; color: var(--sub); text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; }
-.tabbar a span { font-size: 20px; line-height: 1.2; }
+.tabbar a svg { width: 26px; height: 26px; }
+/* 今いる画面のタブにだけ、右上の色の丸を出す */
+.tabbar a .acc { opacity: 0; transition: opacity .2s; }
+.tabbar a[aria-current="page"] .acc { opacity: 1; }
 .tabbar a[aria-current="page"] { color: var(--text); font-weight: 700; }
 
 .toast {
