@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STOCK 完成イメージ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55;
+    --blue:rgb(202,226,227); --pink:rgb(247,206,208); --orange:#f8c457;
+    --red:rgb(203,50,51); --line:#e6dcc8; --card:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .phone{width:375px;max-width:100%;height:760px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{flex:1;overflow-y:auto;padding:12px 14px 90px}
+  .panel{width:360px;max-width:100%;background:#fff;border-radius:16px;padding:20px;line-height:1.7;font-size:14px}
+  .panel h2{font-size:16px;margin:16px 0 6px}
+  .panel h2:first-child{margin-top:0}
+  .panel button{font:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer}
+  .panel button.on{background:var(--band);border-color:#c9bd93;font-weight:700}
+  .panel ul{padding-left:18px}
+  .band{background:var(--band);border-radius:12px;text-align:center;padding:14px 0;font-weight:700;font-size:26px;letter-spacing:.06em}
+  .band small{display:block;font-size:11px;font-weight:400;letter-spacing:0;color:var(--sub)}
+  .crumb{font-size:12px;color:var(--sub);margin:10px 2px}
+  .crumb a{color:var(--sub)}
+  h1{font-size:20px;text-align:center;margin:6px 0 10px}
+  .howto{text-align:center;margin:14px 0}
+  .howto button,.pill{font:inherit;background:var(--band);border:none;border-radius:8px;padding:6px 14px;cursor:pointer;color:var(--text)}
+  .howto ol{text-align:left;font-size:13px;background:#fff;border-radius:10px;padding:10px 10px 10px 28px;margin-top:8px}
+  .all-btn{display:block;margin:6px auto 14px;background:var(--orange);border:none;border-radius:12px;padding:10px 26px;font:inherit;font-weight:700;font-size:18px;color:#6b4300;cursor:pointer}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bigcard{border-radius:14px;overflow:hidden;cursor:pointer;border:none;padding:0;background:none}
+  .bigcard img{width:100%;display:block}
+  .count{display:block;font-size:12px;color:var(--sub);text-align:center;margin-top:4px}
+  .add{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+  .add .row{display:flex;gap:6px}
+  .add input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+  .add input.name{flex:2}.add input.store{flex:1.3}
+  .add button{font:inherit;border:none;border-radius:8px;padding:0 12px;background:#8a6d3b;color:#fff;font-weight:700;cursor:pointer}
+  .add button:disabled{background:#cfc6b4;cursor:not-allowed}
+  .add .err{color:var(--red);font-size:12px;margin-top:4px;min-height:1em}
+  .hint{font-size:12px;color:var(--sub);text-align:center;margin:-4px 0 8px}
+  .count{font-size:12px;color:var(--sub);text-align:right;margin:-4px 2px 6px}
+  .none{font-size:13px;color:var(--text);background:#fff;border:1px dashed var(--line);border-radius:10px;padding:12px;margin-bottom:8px;text-align:center}
+  .add input.search{font-size:16px;width:100%}
+  ul.items{list-style:none;background:#fff;border-radius:12px;border:1px solid var(--line);overflow:hidden}
+  ul.items li{border-bottom:1px solid var(--line)}
+  ul.items li:last-child{border-bottom:none}
+  .rowbtn{display:flex;align-items:center;gap:10px;width:100%;padding:14px 12px;font:inherit;color:inherit;text-align:left;background:none;border:none;cursor:pointer}
+  .rowbtn:active,.rowbtn:hover{background:#faf4e6}
+  .rowbtn:focus-visible,.panel button:focus-visible,.tabbar button:focus-visible{outline:3px solid #8a6d3b;outline-offset:-3px}
+  .rowbtn input{width:18px;height:18px;flex:none}
+  .rowbtn:disabled{opacity:.5;cursor:progress}
+  .nm{font-size:16px}.st{font-size:12px;color:var(--sub);margin-left:4px}
+  .mv{margin-left:auto;font-size:12px;color:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .mv.tobuy{background:#e48b98}.mv.tostock{background:#5aa0a6}
+  .tag{margin-left:auto;font-size:11px;border-radius:999px;padding:2px 8px}
+  .tag.stock{background:var(--pink)}.tag.buy{background:var(--blue)}
+  .empty{text-align:center;padding:10px}.empty img{width:70%}
+  .empty p{font-size:13px;color:var(--sub)}
+  .del{display:block;margin:12px auto 0;font:inherit;background:var(--red);color:#fff;border:none;border-radius:10px;padding:10px 20px;cursor:pointer}
+  .del:disabled{background:#d9b3b3}
+  .tabbar{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#fffdf9;border-top:1px solid var(--line);padding:6px 0 14px}
+  .tabbar button{font:inherit;font-size:11px;background:none;border:none;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tabbar button b{font-size:20px;font-weight:400}
+  .tabbar button.on{color:var(--text);font-weight:700}
+  .toast{visibility:hidden;position:absolute;left:12px;right:12px;bottom:80px;background:#3b3329;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+  .toast.show{opacity:1;transform:none;pointer-events:auto}
+  .toast.error{background:var(--red)}
+  .toast button{margin-left:auto;font:inherit;background:none;border:1px solid #fff8;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+  dialog{margin:auto;border:none;border-radius:14px;padding:18px;width:300px;font:inherit;font-size:14px;line-height:1.7;color:var(--text)}
+  dialog::backdrop{background:#0006}
+  .limit{font-size:12px;color:var(--red);text-align:center;margin-top:6px}
+  .modal .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .modal button{font:inherit;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--band)}
+  .modal button.danger{background:var(--red);color:#fff}
+  .notice{text-align:center;padding:40px 10px;line-height:1.8}
+  .notice img{width:60%;margin-bottom:12px}
+  .foot{text-align:center;font-size:11px;color:var(--sub);margin-top:20px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone">
+    <div class="screen" id="screen"></div>
+    <nav class="tabbar" id="tabbar">
+      <button data-go="home"><b>⌂</b>ホーム</button>
+      <button data-go="buy"><b>🛒</b>買い物</button>
+      <button data-go="stock"><b>📦</b>ストック</button>
+      <button data-go="all"><b>☰</b>一覧表</button>
+    </nav>
+    <div id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn">元に戻す</button></div>
+    <dialog class="modal" id="modal" aria-labelledby="modalMsg"><p id="modalMsg"></p><div class="btns"><button id="mNo">やめる</button><button class="danger" id="mYes">削除する</button></div></dialog>
+  </div>
+
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>作り直した後の STOCK の画面を、スマホの大きさで触れるようにしたものです。データは保存されず、再読み込みで元に戻ります。</p>
+    <h2>状態を切り替える</h2>
+    <div id="modes">
+      <button data-mode="normal" class="on">通常</button>
+      <button data-mode="empty">品物なし</button>
+      <button data-mode="fail">保存に失敗する（500）</button>
+      <button data-mode="offline">通信が切れる</button>
+      <button data-mode="expired">ログインが切れる</button>
+      <button data-mode="notmember">未登録の人</button>
+    </div>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>お買い物リストの品物をタップ → ストックへ移る。「元に戻す」で戻せる</li>
+      <li>入力欄に「ﾄｲﾚｯﾄﾍﾟｰﾊﾟｰ」を入れて追加 → 既にある「トイレットペーパー」と同じものとして扱う</li>
+      <li>品名を空にすると追加ボタンが押せない。51文字以上はエラー</li>
+      <li>一覧表で選んで削除 → 確認が出る</li>
+      <li>「保存に失敗する」に切り替えてタップ → 赤い通知が出て、品物は元の場所に戻る</li>
+      <li>「通信が切れる」に切り替えてタップ → 保存できたか断定せず、読み直した結果を表示する</li>
+      <li>「ログインが切れる」に切り替えてタップ → ログインし直しの案内が出る</li>
+      <li>品名を入力したまま品物をタップしても、入力は消えない</li>
+      <li>品物を移した直後にタブを切り替えても、5秒間は「元に戻す」が残る</li>
+      <li>ブラウザの戻る・進むで画面が切り替わる。Tab キーだけでも操作できる</li>
+    </ul>
+    <h2>検索（追加分）</h2>
+    <ul>
+      <li>買い物・ストックでは、品名の欄に入力するとリストが絞り込まれる（例:「こーひー」「ｺｰﾋｰ」「カルディ」）</li>
+      <li>一致が無いと案内が出る。反対のリストにあるときはそう表示する（ストックで「牛乳」と入力してみる）</li>
+      <li>一覧表は上の検索欄で絞り込む。選んだ後に絞り込むと「見えていない◯件を含みます」と出る</li>
+      <li>画面を切り替えると検索語（品名・一覧表の検索欄）は消える。お店の欄は残る</li>
+      <li>「通信が切れる」で品物を移し、応答待ちのうちに同じ品名を入力すると「処理中」と案内される</li>
+    </ul>
+    <h2>元のアプリから変わる点</h2>
+    <ul>
+      <li>ログイン・新規登録の画面が無くなる（Cloudflare Access のメールのワンタイムコードでログイン）</li>
+      <li>家族で1つのリストを共有する</li>
+      <li>チェック＋ボタンではなく、タップで移動</li>
+      <li>追加は別の画面ではなく、各リストの上で</li>
+      <li>画面の下に移動用のタブを置く</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+const IMG = '../../public/images/';
+const seed = () => [
+  {id:1,name:'牛乳',store:'',status:'buy'},
+  {id:2,name:'トイレットペーパー',store:'',status:'buy'},
+  {id:3,name:'オートミール',store:'カルディ',status:'buy'},
+  {id:4,name:'洗濯洗剤',store:'',status:'stock'},
+  {id:5,name:'米 5kg',store:'',status:'stock'},
+  {id:6,name:'猫砂',store:'ペットショップ',status:'stock'},
+  {id:7,name:'コーヒー豆',store:'近所の焙煎屋',status:'stock'},
+];
+let items = seed(), nextId = 100, mode = 'normal', view = 'home', howtoOpen = false;
+let draft = {name:'', store:''}, expired = false;
+const VIEWS = ['home','buy','stock','all'];
+const fromHash = () => { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : 'home'; };
+view = fromHash();
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = s => s.normalize('NFKC').trim().toLowerCase();
+const LABEL = {buy:'お買い物リスト', stock:'ストックリスト'};
+
+function touch(it){ items = [it, ...items.filter(x => x.id !== it.id)]; }
+
+let toastTimer;
+function toast(msg, undo, isError){
+  $('#toastMsg').textContent = msg;
+  $('#toast').classList.toggle('error', !!isError);
+  $('#toastBtn').style.display = undo ? '' : 'none';
+  const deadline = Date.now() + 5000;
+  $('#toastBtn').onclick = () => { if (Date.now() <= deadline && undo) undo(); hideToast(); };
+  $('#toastBtn').tabIndex = 0; $('#toast').style.visibility = 'visible';
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 5000);
+}
+function hideToast(){ $('#toast').classList.remove('show'); $('#toastBtn').onclick = null; $('#toastBtn').tabIndex = -1; $('#toast').style.visibility = 'hidden'; }
+
+const pending = new Set();
+function nextFocusAfter(id){
+  const btns = [...document.querySelectorAll('[data-move]')];
+  const i = btns.findIndex(b => +b.dataset.move === id);
+  const next = btns[i + 1] || btns[i - 1];
+  return next ? `[data-move="${next.dataset.move}"]` : '#fName';
+}
+function move(id){
+  const it = items.find(x => x.id === id); if (!it || pending.has(id)) return;
+  const from = it.status, to = from === 'buy' ? 'stock' : 'buy';
+  const hadFocus = document.activeElement && +document.activeElement.dataset.move === id;
+  const target = nextFocusAfter(id);
+  it.status = to; touch(it);
+  setTimeout(() => { if (hadFocus){ const el = document.querySelector(target); el && el.focus(); } }, 0);
+  if (mode === 'fail' || mode === 'offline'){
+    pending.add(id); render();
+    setTimeout(() => { pending.delete(id); if (mode === 'fail') it.status = from; render();
+      toast(mode === 'fail' ? '保存できませんでした。もう一度お試しください' : '結果を確認できませんでした。最新の状態を読み直しました', null, true); }, 600);
+    return;
+  }
+  if (mode === 'expired'){ it.status = from; expired = true; render(); return; }
+  render();
+  toast(`「${it.name}」を${LABEL[to]}へ移しました`, () => { it.status = from; touch(it); render(); });
+}
+
+function add(status, nameEl, storeEl, errEl){
+  const name = nameEl.value.trim(), store = storeEl.value.trim();
+  if ([...name].length > 50){ errEl.textContent = '品名は50文字以内で入力してください'; return; }
+  if ([...store].length > 30){ errEl.textContent = 'お店は30文字以内で入力してください'; return; }
+  if (mode === 'expired'){ expired = true; render(); return; }
+  if (mode === 'fail'){ toast('保存できませんでした。もう一度お試しください', null, true); return; }
+  const offline = mode === 'offline';
+  const ex = items.find(x => key(x.name) === key(name));
+  if (ex && pending.has(ex.id)){ errEl.textContent = 'この品物は処理中です。少し待ってからもう一度お試しください'; return; }
+  if (ex){
+    const already = ex.status === status;
+    ex.status = status; if (store) ex.store = store; touch(ex);
+    toast(already ? `「${ex.name}」は既に${LABEL[status]}にあります` : `「${ex.name}」は登録済みのため、${LABEL[status]}へ移しました`);
+  } else {
+    touch({id:nextId++, name, store, status});
+    toast(`「${name}」を追加しました`);
+  }
+  if (offline){ toast('結果を確認できませんでした。最新の状態を読み直しました', null, true); render(); return; }
+  draft = {name:'', store:''}; nameEl.value = ''; storeEl.value = ''; $('#fBtn').disabled = true;
+  render(); announce();
+}
+
+function header(){ return `<div class="band">-STOCK-</div>`; }
+function crumb(t){ return `<div class="crumb"><a href="#" data-go="home">ホーム</a> › ${t}</div>`; }
+
+function homeView(){
+  const nb = items.filter(x => x.status === 'buy').length, ns = items.filter(x => x.status === 'stock').length;
+  return `${header()}
+    <div class="howto"><button id="howto">使い方 ${howtoOpen ? '▲' : '▼'}</button>
+      ${howtoOpen ? `<ol>
+        <li>ストックリストに家にあるものを入れる</li>
+        <li>お買い物リストに家に無いものを入れる</li>
+        <li>買ったらお買い物リストの品物をタップ → ストックへ</li>
+        <li>使い切ったらストックリストの品物をタップ → お買い物リストへ</li>
+        <li>いらなくなったら一覧表から削除</li>
+        <li>買えるお店が限られるものは、お店も一緒にメモ</li></ol>` : ''}</div>
+    <button class="all-btn" data-go="all">一 覧 表</button>
+    <div class="cards">
+      <button class="bigcard" data-go="buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト"><span class="count">${nb} 件</span></button>
+      <button class="bigcard" data-go="stock"><img src="${IMG}inventoryList.png" alt="ストックリスト"><span class="count">${ns} 件</span></button>
+    </div>
+    <p class="foot">イラスト: しぐれに</p>`;
+}
+
+// 検索: NFKC → 小文字 → カタカナをひらがなに。空白区切りの語がすべて品名かお店に含まれるもの
+const skey = t => t.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const matches = (x, q) => {
+  const terms = skey(q).split(/\s+/).filter(Boolean);
+  const hay = [skey(x.name), skey(x.store || '')];
+  return terms.every(t => hay.some(h => h.includes(t)));
+};
+let allQuery = '', lastAnnounced = '';
+function announce(){
+  let msg = '';
+  if (view === 'buy' || view === 'stock'){
+    const all = items.filter(x => x.status === view), q = draft.name.trim();
+    msg = q ? `${all.length} 件中 ${all.filter(x => matches(x, q)).length} 件` : (lastAnnounced ? `絞り込みを解除しました。全 ${all.length} 件` : '');
+  } else if (view === 'all'){
+    const q = allQuery.trim();
+    msg = q ? `${items.length} 件中 ${items.filter(x => matches(x, q)).length} 件` : (lastAnnounced ? `絞り込みを解除しました。全 ${items.length} 件` : '');
+  }
+  if (msg !== lastAnnounced){ $('#sr').textContent = msg; lastAnnounced = msg; }
+}
+
+function rows(list, status){
+  const action = status === 'buy' ? '買った' : '使い切った';
+  return `<ul class="items">${list.map(x => `<li><button class="rowbtn" data-move="${x.id}" ${pending.has(x.id) ? 'disabled aria-busy="true"' : ''} aria-label="${esc(x.name)}${x.store ? '（' + esc(x.store) + '）' : ''}を${action}にする"><span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span>
+        <span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${action}</span></button></li>`).join('')}</ul>`;
+}
+
+function listArea(status){
+  const all = items.filter(x => x.status === status);
+  const q = draft.name.trim();
+  const action = status === 'buy' ? '買った' : '使い切った';
+  if (!all.length && !q) return `<div class="empty"><img src="${IMG}emptyList.png" alt=""><p>${LABEL[status]}は空です</p></div>`;
+  const list = q ? all.filter(x => matches(x, q)) : all;
+  let head = q ? `<p class="count">${all.length} 件中 ${list.length} 件</p>` : `<p class="hint">タップすると「${action}」として${status === 'buy' ? 'ストック' : 'お買い物リスト'}へ移ります</p>`;
+  if (q && !list.length){
+    const other = items.find(x => x.status !== status && key(x.name) === key(q));
+    head += other && pending.has(other.id)
+      ? `<p class="none">「${esc(other.name)}」は処理中です。少し待ってからお試しください</p>`
+      : other
+      ? `<p class="none">「${esc(other.name)}」は${LABEL[other.status]}にあります。追加すると${LABEL[status]}へ移ります</p>`
+      : `<p class="none">「${esc(q)}」はまだありません。追加ボタンで追加できます</p>`;
+  }
+  return head + (list.length ? rows(list, status) : '');
+}
+
+function listView(status){
+  return `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
+    <form class="add" id="addForm" data-view="${status}">
+      <div class="row">
+        <input class="name" id="fName" placeholder="品名で探す・追加" autocomplete="off" aria-label="品名（入力するとリストを絞り込みます）">
+        <input class="store" id="fStore" placeholder="お店" autocomplete="off" aria-label="お店（任意）">
+        <button id="fBtn" disabled>追加</button>
+      </div><div class="err" id="fErr"></div>
+    </form>
+    <div id="listArea">${listArea(status)}</div>`;
+}
+
+let selected = new Set();
+const MAXSEL = 100;
+function allArea(){
+  if (!items.length) return `<div class="empty"><img src="${IMG}emptyList.png" alt=""><p>まだ何も登録されていません</p></div>`;
+  const q = allQuery.trim();
+  const list = q ? items.filter(x => matches(x, q)) : items;
+  const shown = new Set(list.map(x => x.id));
+  const hidden = [...selected].filter(id => !shown.has(id)).length;
+  return `${q ? `<p class="count">${items.length} 件中 ${list.length} 件</p>` : ''}
+    ${list.length ? `<ul class="items">${list.map(x => `<li><label class="rowbtn">
+        <input type="checkbox" data-sel="${x.id}" ${selected.has(x.id) ? 'checked' : ''}>
+        <span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span>
+        <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`).join('')}</ul>` : `<p class="none">一致する品物はありません</p>`}
+    <button class="del" id="delBtn" ${selected.size ? '' : 'disabled'}>選んだ ${selected.size} 件を削除</button>
+    ${hidden ? `<p class="limit">絞り込みで見えていない ${hidden} 件を含みます</p>` : ''}
+    ${selected.size >= MAXSEL ? `<p class="limit">一度に削除できるのは ${MAXSEL} 件までです</p>` : ''}`;
+}
+function allView(){
+  return `${crumb('一覧表')}<h1>一覧表</h1>
+    ${items.length ? `<div class="add"><input class="search" id="fSearch" placeholder="品名・お店で探す" autocomplete="off" aria-label="品名・お店で探す"></div>` : ''}
+    <div id="allArea">${allArea()}</div>`;
+}
+
+function notMemberView(){
+  return `${header()}<div class="notice"><img src="${IMG}emptyList.png" alt="">
+    <p><b>このアカウントは家族として登録されていません</b></p>
+    <p style="font-size:13px;color:var(--sub)">ログイン中: someone@example.com<br>登録してもらってから、もう一度開いてください。</p></div>`;
+}
+
+function expiredView(){
+  return `${header()}<div class="notice"><p><b>ログインの有効期限が切れました</b></p>
+    <p style="font-size:13px;color:var(--sub)">もう一度ログインしてください。</p>
+    <p style="margin-top:12px"><button class="pill" id="relogin">ログインし直す</button></p></div>`;
+}
+
+function render(){
+  const s = $('#screen');
+  const blocked = mode === 'notmember' || expired;
+  $('#tabbar').style.display = blocked ? 'none' : '';
+  if (mode === 'notmember'){ s.innerHTML = notMemberView(); return; }
+  if (expired){ s.innerHTML = expiredView(); $('#relogin').onclick = () => { expired = false; mode = 'normal'; setModeButtons(); render(); }; return; }
+  // 入力欄は描き直さず、結果の部分だけを更新する（変換中の入力を途切れさせないため）
+  const form = $('#addForm');
+  if ((view === 'buy' || view === 'stock') && form && form.dataset.view === view){
+    const fid = document.activeElement && document.activeElement.dataset.move;
+    $('#listArea').innerHTML = listArea(view);
+    if (fid){ const el = document.querySelector(`[data-move="${fid}"]`); el ? el.focus() : $('#fName').focus(); }
+    return;
+  }
+  if (view === 'all' && $('#allArea') && s.dataset.view === 'all'){ $('#allArea').innerHTML = allArea(); bindDelete(); return; }
+  s.dataset.view = view;
+  s.innerHTML = view === 'home' ? homeView() : view === 'all' ? allView() : listView(view);
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.go === view));
+  const f = $('#addForm');
+  if (f){
+    const n = $('#fName'), st = $('#fStore'), b = $('#fBtn'), e = $('#fErr');
+    n.value = draft.name; st.value = draft.store; b.disabled = !draft.name.trim();
+    n.oninput = () => { draft.name = n.value; b.disabled = !n.value.trim(); e.textContent = ''; $('#listArea').innerHTML = listArea(view); announce(); };
+    st.oninput = () => { draft.store = st.value; };
+    f.onsubmit = ev => { ev.preventDefault(); add(view, n, st, e); };
+  }
+  const fs = $('#fSearch');
+  if (fs){ fs.value = allQuery; fs.oninput = () => { allQuery = fs.value; $('#allArea').innerHTML = allArea(); bindDelete(); announce(); }; }
+  bindDelete();
+  $('#howto') && ($('#howto').onclick = () => { howtoOpen = !howtoOpen; render(); });
+}
+function bindDelete(){
+  const d = $('#delBtn');
+  if (d) d.onclick = () => {
+    if (items.some(x => selected.has(x.id) && pending.has(x.id))){ toast('この品物は処理中です。少し待ってからもう一度お試しください', null, true); return; }
+    const names = items.filter(x => selected.has(x.id)).map(x => x.name);
+    $('#modalMsg').innerHTML = `次の ${names.length} 件を削除します。元に戻せません。<br><b>${names.map(esc).join('、')}</b>`;
+    $('#modal').showModal(); $('#mNo').focus();
+  };
+}
+
+const closeModal = () => { $('#modal').close(); $('#delBtn') && $('#delBtn').focus(); };
+$('#mNo').onclick = closeModal;
+$('#mYes').onclick = () => {
+  $('#modal').close();
+  if (mode === 'expired'){ expired = true; render(); return; }
+  if (mode === 'fail'){ toast('削除できませんでした。もう一度お試しください', null, true); $('#delBtn').focus(); return; }
+  if (mode === 'offline'){ const n = selected.size; items = items.filter(x => !selected.has(x.id)); selected.clear(); render();
+    toast('結果を確認できませんでした。最新の状態を読み直しました', null, true); return; }
+  const n = selected.size; items = items.filter(x => !selected.has(x.id)); selected.clear(); render();
+  ($('#fSearch') || $('#screen')).focus();
+  toast(`${n} 件を削除しました`);
+};
+
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go){ e.preventDefault(); location.hash = go.dataset.go; return; }
+  const mv = e.target.closest('[data-move]'); if (mv){ move(+mv.dataset.move); }
+});
+document.addEventListener('change', e => {
+  const sl = e.target.closest('[data-sel]'); if (!sl) return;
+  const id = +sl.dataset.sel;
+  if (sl.checked && selected.size >= MAXSEL){ sl.checked = false; return; }
+  sl.checked ? selected.add(id) : selected.delete(id);
+  $('#allArea').innerHTML = allArea(); bindDelete(); const again = document.querySelector(`[data-sel="${id}"]`); again && again.focus();
+});
+window.addEventListener('hashchange', () => { view = fromHash(); selected.clear(); draft.name = ''; allQuery = ''; lastAnnounced = ''; $('#sr').textContent = ''; render(); $('#screen').scrollTop = 0; });
+function setModeButtons(){ document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode)); }
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode; expired = false; setModeButtons();
+  items = mode === 'empty' ? [] : seed(); selected.clear(); hideToast(); render();
+});
+render();
+</script>
+</body>
+</html>
