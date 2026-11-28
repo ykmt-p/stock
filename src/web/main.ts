@@ -84,6 +84,8 @@ const showToast = (
   toastDeadline = Date.now() + UNDO_MS;
   $('#toast').classList.add('show');
   toastTimer = setTimeout(hideToast, UNDO_MS);
+  // 通知が出た後に、フォーカスのある行が通知に覆われていないかを確かめる（通知の動きが落ち着いてから）
+  setTimeout(() => ensureVisible(document.activeElement), 250);
 };
 
 $('#toastBtn').addEventListener('click', () => {
@@ -562,6 +564,22 @@ const captureFocus = () => {
   return { key, start: input?.selectionStart ?? null, end: input?.selectionEnd ?? null, order };
 };
 
+// フォーカスのある要素が、画面の上や、下の固定タブ・表示中の通知に隠れていたら、隠れた分だけスクロールする
+const ensureVisible = (el: Element | null) => {
+  if (!(el instanceof HTMLElement) || !$('#screen').contains(el)) return;
+  const r = el.getBoundingClientRect();
+  const tabbar = document.querySelector<HTMLElement>('#tabbar');
+  const toast = document.querySelector<HTMLElement>('#toast.show');
+  const bottom = Math.min(
+    window.innerHeight,
+    tabbar && !tabbar.hidden ? tabbar.getBoundingClientRect().top : Infinity,
+    toast ? toast.getBoundingClientRect().top : Infinity,
+  );
+  const gap = 12;
+  if (r.top < gap) window.scrollBy(0, r.top - gap);
+  else if (r.bottom > bottom - gap) window.scrollBy(0, r.bottom - (bottom - gap));
+};
+
 const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   if (!f) return;
   let el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
@@ -583,16 +601,7 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   el.focus({ preventScroll: true });
   if (el instanceof HTMLInputElement && f.start !== null) el.setSelectionRange(f.start, f.end);
   // 描き直しで並びが変わり、戻した先が画面の外に出たときだけ、見える位置まで動かす（下のタブに隠れる分は CSS の scroll-margin で避ける）
-  // 下の固定タブと、表示中の通知の上端までを「見える範囲」とする
-  const r = el.getBoundingClientRect();
-  const tabbar = document.querySelector<HTMLElement>('#tabbar');
-  const toast = document.querySelector<HTMLElement>('#toast.show');
-  const bottom = Math.min(
-    window.innerHeight,
-    tabbar && !tabbar.hidden ? tabbar.getBoundingClientRect().top : Infinity,
-    toast ? toast.getBoundingClientRect().top : Infinity,
-  );
-  if (r.top < 0 || r.bottom > bottom) el.scrollIntoView({ block: 'nearest' });
+  ensureVisible(el);
 };
 
 function render() {
