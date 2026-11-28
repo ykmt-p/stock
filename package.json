@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch & wrangler dev --env local",
+    "dev": "vite build && (vite build --watch & wrangler dev --env local)",
     "build": "vite build",
     "db:migrate:local": "wrangler d1 migrations apply stock --local --env local",
     "db:migrate:remote": "wrangler d1 migrations apply stock --remote",
