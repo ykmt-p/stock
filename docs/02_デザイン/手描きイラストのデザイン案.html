@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手描きイラストのデザイン案</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; --btn:#3a777d; --pencil:#4b4b4b; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);line-height:1.6;padding:24px 16px 80px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:6px}
+  h2{font-size:18px;margin:34px 0 10px}
+  p.lead{color:var(--sub);font-size:14px}
+  .note{background:#fff;border-radius:14px;padding:14px 18px;font-size:13.5px;margin-top:14px}
+  .note ul{padding-left:18px}
+  /* 仕上げ方の切り替え */
+  .styles{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#f1ece2;padding:10px 0;z-index:5}
+  .styles button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+  .styles button.on{background:var(--band);border-color:#c9bd93;font-weight:700}
+  /* 仲間たち */
+  .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+  .cast figure{background:#fff;border-radius:14px;padding:8px 6px 6px;text-align:center}
+  .cast svg{width:72px;height:72px}
+  .cast figcaption{font-size:12px;color:var(--sub)}
+  /* 案のカード */
+  .ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .idea{background:#fff;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .idea h3{font-size:15px}
+  .idea h3 span{display:inline-block;min-width:26px;height:26px;border-radius:50%;background:var(--band);text-align:center;margin-right:6px;font-size:13px;line-height:26px}
+  .idea p{font-size:12.5px;color:var(--sub)}
+  .scr{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:14px;min-height:230px;position:relative;overflow:hidden}
+  .ch{display:inline-block;vertical-align:middle}
+  .ch svg{width:100%;height:100%;overflow:visible}
+  .center{text-align:center}
+  .msg{font-size:14px;margin-top:4px}
+  .small{font-size:11.5px;color:var(--sub)}
+  .row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 8px 7px 12px;margin-bottom:6px;font-size:14px}
+  .buy{border:none;border-radius:999px;background:var(--btn);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:5px 12px}
+  .shop{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:6px 0 6px}
+  .shop small{font-weight:400;color:var(--sub)}
+  .logo{font-weight:800;font-size:20px;letter-spacing:.2em}
+  .toast{position:absolute;left:10px;right:10px;bottom:12px;background:#3b3329;color:#fff;border-radius:12px;padding:9px 12px;font-size:12.5px;display:flex;align-items:center;gap:8px}
+  .toast .ch{width:34px;height:28px;flex:none}
+  .toast .ch svg path,.toast .ch svg circle,.toast .ch svg ellipse{stroke:#fff}
+  .pill{border:none;background:var(--band);border-radius:999px;padding:4px 12px;font:inherit;font-size:12px}
+  .howto{background:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px}
+  .howto li{list-style:none;display:flex;gap:8px;align-items:center;margin:4px 0}
+  .howto .ch{width:30px;height:30px;flex:none}
+  .icons{display:flex;gap:14px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+  .appicon{width:76px;height:76px;border-radius:18px;background:#fbf3e3;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .appicon .ch{width:62px;height:62px}
+  .home-ic{font-size:11px;text-align:center;color:var(--sub)}
+  .parade{display:flex;justify-content:space-around;align-items:flex-end;border-top:1px dashed var(--line);padding-top:8px;margin-top:10px}
+  .parade .ch{width:40px;height:40px}
+  .hop{animation:hop 1.6s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(6px) rotate(8deg)}50%{transform:translateY(-14px) rotate(-14deg)}}
+  .fly{animation:fly 2.4s ease-in-out infinite}
+  @keyframes fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){.hop,.fly{animation:none}}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#fffdf9;border:1px solid var(--line);border-radius:14px;padding:6px 0 4px;margin-top:10px}
+  .tabs div{text-align:center;font-size:10.5px;color:var(--sub)}
+  .tabs .ch{width:34px;height:30px;display:block;margin:0 auto}
+  .tabs .on{color:var(--text);font-weight:700}
+  .tabs .ch{opacity:.55}.tabs .on .ch{opacity:1}
+  .rec{display:inline-block;background:#e9f3e7;border-radius:6px;padding:0 6px;font-size:11px;color:#3d6a3a;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 鉛筆の線のゆらぎ。元の絵の「味」を残すため、線をわずかに揺らす -->
+    <filter id="pencil" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>手描きイラストのデザイン案</h1>
+  <p class="lead">いただいた11ひきの絵を、アプリのどこで使えるかの案です。絵はこの資料のために写真を見ながら描き写したもので、実際に使うときは元の絵を取り込みます（下の「使うときの進め方」）。</p>
+
+  <h2>仕上げ方（押すと、下の案すべてが切り替わります）</h2>
+  <div class="styles" id="styles">
+    <button data-style="pencil" class="on">1. 鉛筆の線のまま</button>
+    <button data-style="color">2. 線＋淡い色をぬる</button>
+    <button data-style="circle">3. 丸を背負う（タブのアイコンと同じ）</button>
+  </div>
+
+  <h2>仲間たち</h2>
+  <div class="cast" id="cast"></div>
+
+  <h2>使う場所の案</h2>
+  <div class="ideas">
+    <div class="idea">
+      <h3><span>1</span>買うものが無いとき<em class="rec">おすすめ</em></h3>
+      <div class="scr center">
+        <div class="small" style="text-align:left">買うもの 0件</div>
+        <div class="ch" data-c="neko" style="width:130px;height:120px;margin-top:14px"></div>
+        <p class="msg">買うものはありません</p>
+        <p class="small">ねこが のんびりしています</p>
+      </div>
+      <p>今の「空のかご」の絵の代わり。何も無いときこそ、絵がいちばん目に入る場所です。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>2</span>うまくいかなかったとき<em class="rec">おすすめ</em></h3>
+      <div class="scr center">
+        <div class="ch" data-c="oni" style="width:110px;height:110px;margin-top:16px"></div>
+        <p class="msg">読み込めませんでした</p>
+        <p class="small">通信の状態を確かめて、もう一度お試しください</p>
+        <button class="pill" style="margin-top:8px">もう一度読み込む</button>
+      </div>
+      <p>今の「困った雲」の代わり。片目をつぶった おに が「ごめんね」と言っているように見えます。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>3</span>ロゴの横に ラッコ</h3>
+      <div class="scr">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="display:flex;align-items:center;gap:4px"><span class="logo">STOCK</span><span class="ch" data-c="rakko" style="width:54px;height:46px"></span></span>
+          <button class="pill">使い方 ▼</button>
+        </div>
+        <div style="font-size:18px;font-weight:700;margin:14px 0 6px">買うもの 3件</div>
+        <div class="shop">スーパー<small>2件</small></div>
+        <div class="row"><span>卵</span><button class="buy">買った</button></div>
+        <div class="row"><span>豆腐</span><button class="buy">買った</button></div>
+      </div>
+      <p>貝を抱えてためこむ ラッコ は「ストック」にぴったり。ホームを開くたびに会えます。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>4</span>お店の印を動物に</h3>
+      <div class="scr">
+        <div class="shop"><span class="ch" data-c="kuma" style="width:30px;height:28px"></span>スーパー<small>2件</small></div>
+        <div class="row"><span>卵</span><button class="buy">買った</button></div>
+        <div class="row"><span>豆腐</span><button class="buy">買った</button></div>
+        <div class="shop"><span class="ch" data-c="iruka" style="width:30px;height:28px"></span>魚屋<small>1件</small></div>
+        <div class="row"><span>さんま</span><button class="buy">買った</button></div>
+        <div class="shop"><span class="ch" data-c="kirin" style="width:30px;height:28px"></span>ドラッグストア<small>1件</small></div>
+        <div class="row"><span>歯みがき粉</span><button class="buy">買った</button></div>
+      </div>
+      <p>今の色の四角の代わりに、お店ごとに決まった動物が付きます（お店の名前から自動で決まる）。お店を見分けやすく、にぎやかになります。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>5</span>「買った」を押したときに カモメ</h3>
+      <div class="scr">
+        <div class="shop">スーパー<small>1件</small></div>
+        <div class="row"><span>豆腐</span><button class="buy">買った</button></div>
+        <div class="toast"><span class="ch fly" data-c="kamome"></span><span>「卵」をストックリストに入れました</span><span style="margin-left:auto;text-decoration:underline">元に戻す</span></div>
+      </div>
+      <p>知らせの帯の左に、白い線の カモメ がふわふわ。「運んでいきました」という感じが出ます。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>6</span>読み込み中に いるか</h3>
+      <div class="scr center">
+        <div style="height:120px;display:grid;place-items:center;margin-top:20px"><div class="ch hop" data-c="iruka" style="width:100px;height:80px"></div></div>
+        <p class="msg">読み込んでいます…</p>
+      </div>
+      <p>いるかがゆっくり跳ねます。動きを減らす設定の人には止めて表示します。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>7</span>使い方の各項目に</h3>
+      <div class="scr">
+        <button class="pill">使い方 ▲</button>
+        <ul class="howto" style="margin-top:8px">
+          <li><span class="ch" data-c="neko"></span>買うものは「お買い物リスト」に追加します</li>
+          <li><span class="ch" data-c="kuma"></span>「買った」を押すと、ストックリストに入ります</li>
+          <li><span class="ch" data-c="rakko"></span>使い切ったら、お買い物リストに戻します</li>
+          <li><span class="ch" data-c="kappa"></span>家族みんなで同じリストを見られます</li>
+          <li><span class="ch" data-c="hitode"></span>お店を入れると、ホームでお店ごとにまとまります</li>
+        </ul>
+      </div>
+      <p>文字だけの説明に、1つずつ仲間が付きます。説明を読むのが楽しくなります。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>8</span>画面ごとに担当を決める</h3>
+      <div class="scr">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center">
+          <div><div class="ch" data-c="neko" style="width:70px;height:60px"></div><div class="small">お買い物リストが空</div></div>
+          <div><div class="ch" data-c="rakko" style="width:70px;height:60px"></div><div class="small">ストックリストが空</div></div>
+          <div><div class="ch" data-c="kirin" style="width:70px;height:60px"></div><div class="small">一覧表で見つからない</div></div>
+          <div><div class="ch" data-c="oni" style="width:70px;height:60px"></div><div class="small">うまくいかない</div></div>
+          <div><div class="ch" data-c="iruka" style="width:70px;height:60px"></div><div class="small">読み込み中</div></div>
+          <div><div class="ch" data-c="hitode" style="width:70px;height:60px"></div><div class="small">メモが空</div></div>
+        </div>
+      </div>
+      <p>1〜6をまとめた形。場面ごとに違う子が出てくるので、使うたびに小さな発見があります。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>9</span>アプリのアイコン</h3>
+      <div class="scr">
+        <div class="icons" style="margin-top:20px">
+          <div><div class="appicon"><span class="ch" data-c="kuma"></span></div><div class="home-ic">くま</div></div>
+          <div><div class="appicon"><span class="ch" data-c="kappa"></span></div><div class="home-ic">かっぱ</div></div>
+          <div><div class="appicon"><span class="ch" data-c="rakko"></span></div><div class="home-ic">ラッコ</div></div>
+        </div>
+        <p class="small center" style="margin-top:18px">iPhone のホーム画面に置いたときの見え方</p>
+      </div>
+      <p>ホーム画面の中で、ひと目で「うちのアプリ」と分かります。小さく表示されるので、顔の大きい子が向いています。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>10</span>ホームのいちばん下に みんな</h3>
+      <div class="scr">
+        <div class="row"><span>牛乳</span><button class="buy">買った</button></div>
+        <div class="row"><span>パン</span><button class="buy">買った</button></div>
+        <div class="parade">
+          <span class="ch" data-c="niwatori"></span><span class="ch" data-c="neko"></span><span class="ch" data-c="kuma"></span><span class="ch" data-c="raion"></span><span class="ch" data-c="kirin"></span><span class="ch" data-c="kappa"></span>
+        </div>
+        <p class="small center">下まで見ると、みんなが並んでいます</p>
+      </div>
+      <p>操作のじゃまにならない場所に、小さく並べる案。邪魔に感じにくいのが良いところです。</p>
+    </div>
+
+    <div class="idea">
+      <h3><span>11</span>画面下のタブのアイコン</h3>
+      <div class="scr">
+        <div style="height:120px"></div>
+        <div class="tabs">
+          <div class="on"><span class="ch" data-c="kuma"></span>ホーム</div>
+          <div><span class="ch" data-c="neko"></span>お買い物</div>
+          <div><span class="ch" data-c="rakko"></span>ストック</div>
+          <div><span class="ch" data-c="kirin"></span>一覧表</div>
+        </div>
+      </div>
+      <p>いちばん大胆な案。ただし絵から機能が分かりにくくなるので、慣れるまで迷うかもしれません。</p>
+    </div>
+  </div>
+
+  <h2>使うときの進め方</h2>
+  <div class="note">
+    <ul>
+      <li><b>取り込み方：</b>白い紙に、できれば濃いめの鉛筆かペンで描き、真上から明るい所で撮った写真をいただければ、線をなぞって画像（SVG）にします。描き写しではなく元の線をなぞるので、今の絵の味がそのまま残ります。</li>
+      <li><b>公開について：</b>GitHub のリポジトリは公開なので、絵を入れると誰でも見られる状態になります。気になる場合は、絵だけを公開しない置き場所に分ける方法もあります（アプリ自体は家族だけが見られます）。</li>
+      <li><b>決めること：</b>使う場所（案の番号、いくつでも）と、仕上げ方（1〜3）。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// 写真を見ながら描き写した絵（100×100）。口の「8」の形が共通の特徴
+const M = (x, y, s = 1) => `<ellipse cx="${x}" cy="${y}" rx="${3.2 * s}" ry="${2.5 * s}"/><ellipse cx="${x}" cy="${y + 4.6 * s}" rx="${3.8 * s}" ry="${2.8 * s}"/>`;
+const C = {
+  neko: { name: 'ねこ', col: '#f6dcc0', body: 'M56 58C64 54 74 54 80 56L83 40C84 34 89 34 88 41L86 58C88 66 86 72 82 72C77 72 78 65 73 65C69 65 69 72 63 72C58 72 58 64 56 63',
+    head: 'M18 48C16 36 22 30 27 31L26 18L37 27C43 25 49 25 54 28L62 19L61 33C66 40 63 55 52 61C41 67 21 62 18 48Z', face: `<path d="M30 41v2M46 41v2"/>${M(38, 49)}` },
+  kuma: { name: 'くま', col: '#e8d2b8', body: 'M57 57C64 53 72 54 78 56C82 52 90 54 88 60C87 64 82 64 80 62L80 70C80 74 74 74 74 70C74 64 68 64 66 70C64 74 58 74 58 68L58 62',
+    head: 'M18 46C16 36 20 30 24 30C20 22 30 18 32 26C38 23 46 23 50 25C52 18 62 20 58 29C64 35 64 50 56 58C46 66 22 62 18 46Z', face: `<path d="M27 37l6 3M50 37l-6 3M30 42v3M47 42v3"/>${M(39, 49, 1.1)}` },
+  oni: { name: 'おに', col: '#f4c8c0', body: '',
+    head: 'M24 52C20 40 22 30 24 24L34 32C42 29 52 29 60 32L72 24C76 32 78 42 74 54C70 68 30 70 24 52Z', face: `<path d="M26 26l5 3M28 23l4 5M70 26l-5 3M38 44l6 0M54 41v3"/>${M(48, 52)}` },
+  niwatori: { name: 'ニワトリ', col: '#fbeec9', body: 'M42 46C38 56 38 74 44 82C50 88 58 86 62 80C66 72 64 58 60 46M62 64C70 62 76 56 80 52C84 56 80 66 72 72C68 76 64 76 62 76M46 84v6M56 84v6M40 62c-2 4-2 8 0 10',
+    head: 'M40 30C38 22 44 18 50 18C56 18 62 22 60 32C58 42 44 46 40 30ZM46 18C44 12 48 8 50 4C54 6 56 10 54 14C52 16 52 18 52 18', face: `<path d="M52 26v2"/>${M(46, 30, .8)}` },
+  hitode: { name: 'ヒトデ', col: '#f9d6b0', body: '',
+    head: 'M50 14C55 14 56 30 60 34C64 38 84 34 85 40C86 46 70 52 68 58C66 64 76 80 70 84C64 88 54 74 48 74C42 74 32 88 26 84C20 80 32 64 30 58C28 52 12 46 14 40C16 34 36 38 40 34C44 30 45 14 50 14Z', face: `<path d="M53 44h6M46 50h0"/><circle cx="42" cy="54" r="2.4"/><circle cx="46" cy="54" r="2.4"/>${M(52, 52, .8)}` },
+  iruka: { name: 'いるか', col: '#cfe4ee', body: '',
+    head: 'M14 46C12 40 20 38 26 40C34 36 44 36 52 38L60 24C62 30 62 36 62 40C70 44 76 52 80 58L90 58L84 66L82 74C78 70 76 66 72 64C64 60 58 56 52 54L46 66C42 62 42 56 42 52C34 52 26 52 20 50C16 50 14 48 14 46Z', face: '<path d="M30 42v2"/>' },
+  raion: { name: 'ライオン', col: '#f7d9a0', body: 'M64 52C72 50 80 52 84 54C88 50 90 44 92 44M84 56C86 62 84 68 80 68C76 68 76 62 72 62C68 66 64 70 60 66',
+    head: 'M14 34L22 32L18 22L28 24L30 14L38 20L44 12L48 22L56 16L56 26L66 24L62 34L70 38L62 44L68 52L58 52L60 62L50 58L46 68L40 60L32 66L32 56L22 60L24 50L14 50L20 42Z', face: `<circle cx="41" cy="40" r="14"/><circle cx="41" cy="40" r="9"/><path d="M38 36l-2 6M42 35l-2 8M46 36l-2 6"/>` },
+  kirin: { name: 'きりん', col: '#f7e2a4', body: 'M38 50C38 60 40 70 44 78C46 84 52 86 56 82C60 78 62 72 64 74C68 76 70 86 74 86C80 86 78 72 76 66L82 56M44 78C44 86 52 90 54 84M40 58l4 2M44 68l4-2M60 76l4 2',
+    head: 'M28 40C24 30 30 20 40 20C50 20 56 30 52 40C48 52 32 52 28 40ZM30 24L22 10C20 6 26 4 28 8L34 21M48 21L52 8C54 4 60 6 58 10L52 24', face: `<path d="M35 31v2M46 31v2"/>${M(41, 38)}` },
+  kamome: { name: 'カモメ', col: '#e3edf3', body: 'M36 46C30 38 22 34 12 38L4 52L14 48L10 58C18 54 26 52 34 54M64 46C70 38 78 30 88 30L96 40L88 42L94 48C84 50 76 52 66 54',
+    head: 'M34 50C34 38 42 32 50 32C60 32 68 40 66 52C64 64 54 70 48 68C38 66 34 60 34 50Z', face: `<path d="M45 44v2M55 44v2"/>${M(50, 51)}` },
+  kappa: { name: 'かっぱ', col: '#cde8c4', body: '',
+    head: 'M50 26C66 26 78 38 78 54C78 70 66 80 50 80C34 80 22 70 22 54C22 38 34 26 50 26ZM42 26C40 18 46 14 52 14C58 14 62 18 60 24', face: `<path d="M40 46v2M60 46v2M28 56h6M66 56h6"/>${M(50, 52, 1.1)}` },
+  rakko: { name: 'ラッコ', col: '#e2cfbc', body: 'M40 62C30 66 20 72 12 76C6 80 10 86 18 84C30 80 44 80 56 78C64 76 70 72 72 66M48 64c-4 2-4 6 0 6M54 64c4 2 4 6 0 6',
+    head: 'M42 52C36 40 42 26 56 24C68 22 78 32 76 46C74 58 64 66 54 64C48 62 44 58 42 52ZM60 24C62 18 68 18 68 24M74 36C80 34 84 38 80 42', face: `<path d="M54 38v3M64 40v3"/>${M(56, 48, .9)}` },
+};
+const order = ['neko', 'kuma', 'oni', 'niwatori', 'hitode', 'iruka', 'raion', 'kirin', 'kamome', 'kappa', 'rakko'];
+let style = 'pencil';
+
+function draw(k) {
+  const c = C[k];
+  const fill = style === 'color' ? c.col : 'none';
+  const back = style === 'circle' ? `<circle cx="64" cy="34" r="26" fill="${c.col}" stroke="none" opacity=".95"/>` : '';
+  const w = style === 'pencil' ? 2.3 : 2.8;
+  const col = style === 'pencil' ? 'var(--pencil)' : '#3d3127';
+  return `<svg viewBox="0 0 100 100">${back}<g fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" filter="url(#pencil)">
+    ${c.body ? `<path d="${c.body}" fill="${fill}"/>` : ''}<path d="${c.head}" fill="${fill}"/>${c.face}</g></svg>`;
+}
+function render() {
+  document.getElementById('cast').innerHTML = order.map((k) => `<figure>${draw(k)}<figcaption>${C[k].name}</figcaption></figure>`).join('');
+  document.querySelectorAll('[data-c]').forEach((el) => { el.innerHTML = draw(el.dataset.c); el.setAttribute('role', 'img'); el.setAttribute('aria-label', C[el.dataset.c].name); });
+}
+document.querySelectorAll('#styles button').forEach((b) => b.onclick = () => {
+  style = b.dataset.style;
+  document.querySelectorAll('#styles button').forEach((x) => x.classList.toggle('on', x === b));
+  render();
+});
+render();
+</script>
+</body>
+</html>
