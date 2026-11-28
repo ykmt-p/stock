@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空のとき・困ったときのイラスト案 3回目</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:20px;max-width:900px}
+  .lead a{color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+  .card h2{font-size:15px;display:flex;gap:8px;align-items:baseline}
+  .card h2 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .card .desc{font-size:12px;color:var(--sub);margin:2px 0 10px;min-height:2.4em}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scene{background:var(--bg);border-radius:12px;padding:16px 6px 10px;text-align:center}
+  .scene .pic{width:104px;height:104px;margin:0 auto 6px}
+  .scene b{display:block;font-size:12px}
+  .scene small{display:block;font-size:10.5px;color:var(--sub)}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:28px}
+  .note li{margin-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>空のとき・困ったときのイラスト案（3回目・10案）</h1>
+  <p class="lead">「もっとシンプルでスタイリッシュに、柔らかさは残して」に合わせて作り直しました。形の数を減らして余白を広くとり、角の丸みと淡い色で柔らかさを残しています。顔などの描き込みはやめ、形だけで伝えています。前回までの案は <a href="空のときと困ったときのイラスト案_2回目.html">2回目</a>・<a href="空のときと困ったときのイラスト案_1回目.html">1回目</a> にあります。</p>
+  <div class="grid" id="grid"></div>
+  <div class="note">
+    <b>選び方のヒント</b>
+    <ul>
+      <li>タブのアイコン（茶色の線＋色の丸）といちばん合うのは 1・5・8 です</li>
+      <li>線を使わず面だけでまとめるなら 2・6・7、文字で伝えるなら 10 です</li>
+      <li>決まったら番号で教えてください。色の入れ替え（例：「3の形で、色は水色」）もできます</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const K = '#4a3b2c';
+const BL = 'rgb(202,226,227)', PK = 'rgb(247,206,208)', OR = '#f3b25a', YE = '#f8d27a', CR = '#ebe4c9';
+const S = (inner, defs = '') => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
+const L = (d, w = 3, c = K, extra = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+
+// 共通の形：かご（空のとき）・雲（困ったとき）
+const BASKET = 'M24 48h52l-5 28a5 5 0 0 1-5 4H34a5 5 0 0 1-5-4z';
+const HANDLE = 'M36 48q14-20 28 0';
+const CLOUD = 'M32 66a11 11 0 0 1 1-22 16 16 0 0 1 31-4 12 12 0 0 1 4 26z';
+
+const sets = [
+  { name: '細い線と淡い丸', desc: '1本の細い線で描いたかごと雲に、淡い色の丸を1つだけ重ねる。タブのアイコンと同じ考え方', empty: S(
+      `<circle cx="62" cy="42" r="20" fill="${PK}"/>${L(BASKET, 2.6)}${L(HANDLE, 2.6)}`),
+    trouble: S(`<circle cx="62" cy="40" r="20" fill="${BL}"/>${L(CLOUD, 2.6)}${L('M44 76v6M56 76v6', 2.6)}`) },
+
+  { name: '面だけのシルエット', desc: '線を使わず、淡い色の面だけでかたちを見せる。いちばん静かで、画面になじむ', empty: S(
+      `<path d="${BASKET}" fill="${CR}"/><path d="${HANDLE}" fill="none" stroke="${CR}" stroke-width="6" stroke-linecap="round"/>`),
+    trouble: S(`<path d="${CLOUD}" fill="${BL}"/><circle cx="44" cy="80" r="2.5" fill="${BL}"/><circle cx="56" cy="80" r="2.5" fill="${BL}"/>`) },
+
+  { name: '半円の組み合わせ', desc: 'かごを半円と弧だけに、雲を3つの円だけに置き換えた、図形的な案', empty: S(
+      `<path d="M22 50h56a28 28 0 0 1-56 0z" fill="${YE}"/>${L('M34 50q16-24 32 0', 3)}`),
+    trouble: S(`<circle cx="38" cy="56" r="13" fill="${PK}"/><circle cx="54" cy="48" r="17" fill="${PK}"/><circle cx="68" cy="58" r="11" fill="${PK}"/><rect x="30" y="58" width="44" height="11" rx="5.5" fill="${PK}"/>`) },
+
+  { name: '点線', desc: 'かごの輪郭を点線にして「中身がない」ことを表す。軽やかで洗練された印象', empty: S(
+      `${L(BASKET, 2.8, K, ' stroke-dasharray="1 7"')}${L(HANDLE, 2.8, K, ' stroke-dasharray="1 7"')}<circle cx="74" cy="30" r="4" fill="${OR}"/>`),
+    trouble: S(`${L(CLOUD, 2.8, K, ' stroke-dasharray="1 7"')}<circle cx="74" cy="30" r="4" fill="#7cc2c7"/>`) },
+
+  { name: '葉っぱをひとつ', desc: '細い線のかごに、小さな葉っぱを1枚だけ。季節感とやわらかさを少しだけ足す', empty: S(
+      `${L(BASKET, 2.6)}${L(HANDLE, 2.6)}<path d="M64 38q4-14 18-14-2 14-18 14z" fill="#9dcf9a"/>${L('M66 37q6-5 12-10', 1.6, '#6fa86b')}`),
+    trouble: S(`${L(CLOUD, 2.6)}<path d="M60 76q3 6 0 9q-3-3 0-9z" fill="#7cc2c7"/><path d="M48 78q3 6 0 9q-3-3 0-9z" fill="#7cc2c7" opacity=".6"/>`) },
+
+  { name: 'やわらかいグラデーション', desc: '淡いグラデーションの丸に、白く抜いたかたち。ふんわりした光のような柔らかさ', empty: S(
+      `<circle cx="50" cy="52" r="38" fill="url(#g1)"/><path d="${BASKET}" fill="#fff"/><path d="${HANDLE}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+      `<linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde3c3"/><stop offset="1" stop-color="#f7cfd2"/></linearGradient>`),
+    trouble: S(`<circle cx="50" cy="52" r="38" fill="url(#g2)"/><path d="${CLOUD}" fill="#fff"/>`,
+      `<linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ecee"/><stop offset="1" stop-color="#e4e0f3"/></linearGradient>`) },
+
+  { name: '重なる色の面', desc: '2つの淡い色の面を、少し透けるように重ねる。色の重なりで奥行きを出すおしゃれな案', empty: S(
+      `<path d="${BASKET}" fill="${PK}" opacity=".85"/><circle cx="62" cy="44" r="18" fill="${YE}" opacity=".7" style="mix-blend-mode:multiply"/>`),
+    trouble: S(`<path d="${CLOUD}" fill="${BL}" opacity=".9"/><circle cx="64" cy="42" r="15" fill="${PK}" opacity=".7" style="mix-blend-mode:multiply"/>`) },
+
+  { name: '線と下半分の色', desc: '細い線のかたちの、下半分だけを淡い色で塗る。線と面のバランスがすっきりしている', empty: S(
+      `<clipPath id="c1"><path d="${BASKET}"/></clipPath><rect x="20" y="62" width="60" height="22" fill="${BL}" clip-path="url(#c1)"/>${L(BASKET, 2.6)}${L(HANDLE, 2.6)}`),
+    trouble: S(`<clipPath id="c2"><path d="${CLOUD}"/></clipPath><rect x="18" y="54" width="64" height="16" fill="${PK}" clip-path="url(#c2)"/>${L(CLOUD, 2.6)}`) },
+
+  { name: '真上から見たお皿', desc: '空のお皿を真上から見た、円だけの絵。困ったときは、円の中の小さな「?」', empty: S(
+      `<circle cx="50" cy="50" r="32" fill="#fff" stroke="${CR}" stroke-width="5"/><circle cx="50" cy="50" r="20" fill="none" stroke="${CR}" stroke-width="2"/><circle cx="70" cy="30" r="4" fill="${OR}"/>`),
+    trouble: S(`<circle cx="50" cy="50" r="32" fill="#fff" stroke="${BL}" stroke-width="5"/>${L('M44 44q0-7 6-7t6 7q0 4-6 6v4', 3)}<circle cx="50" cy="61" r="2.2" fill="${K}"/>`) },
+
+  { name: 'ひとことの文字', desc: '絵を使わず、丸ゴシックのひとことと小さな点だけ。いちばんシンプルで、言葉で伝わる', empty: S(
+      `<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="800" fill="${K}" letter-spacing="1.5" font-family="M PLUS Rounded 1c">からっぽ</text><circle cx="50" cy="70" r="3" fill="${PK}"/><circle cx="40" cy="70" r="3" fill="${YE}"/><circle cx="60" cy="70" r="3" fill="${BL}"/>`),
+    trouble: S(`<text x="50" y="56" text-anchor="middle" font-size="15" font-weight="800" fill="${K}" letter-spacing="1.5" font-family="M PLUS Rounded 1c">あれれ</text><circle cx="40" cy="70" r="3" fill="${BL}"/><circle cx="50" cy="70" r="3" fill="${BL}" opacity=".6"/><circle cx="60" cy="70" r="3" fill="${BL}" opacity=".3"/>`) },
+];
+
+document.getElementById('grid').innerHTML = sets.map((s, i) => `
+  <div class="card"><h2><span class="no">${i + 1}</span>${s.name}</h2><p class="desc">${s.desc}</p>
+    <div class="pair">
+      <div class="scene"><div class="pic">${s.empty}</div><b>空のとき</b><small>お買い物リストは空です</small></div>
+      <div class="scene"><div class="pic">${s.trouble}</div><b>困ったとき</b><small>読み込めませんでした</small></div>
+    </div></div>`).join('');
+</script>
+</body>
+</html>
