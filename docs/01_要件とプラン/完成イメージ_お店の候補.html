@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お店の候補の完成イメージ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; --blue:rgb(202,226,227); --pink:rgb(247,206,208); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:380px;max-width:100%;background:#fff;border-radius:16px;padding:20px;font-size:14px}
+  .panel h2{font-size:16px;margin:18px 0 6px}.panel h2:first-child{margin-top:0}
+  .panel ul{padding-left:18px}
+  .phone{width:375px;max-width:100%;height:700px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:16px}
+  .crumb{font-size:12px;color:var(--sub)}
+  h1{font-size:20px;text-align:center;margin:4px 0 12px}
+  .add{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  .row{display:flex;gap:6px}
+  input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 8px;min-width:0;background:#fff}
+  #fName{flex:2}#fStore{flex:1.3}
+  #fBtn{border:none;border-radius:8px;padding:0 14px;background:#8a6d3b;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  #fBtn:disabled{background:#cfc6b4}
+  .suggest{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .suggest ul{list-style:none}
+  .label{font-size:11px;color:var(--sub);margin-bottom:4px}
+  .sug{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;padding:10px 8px;margin-bottom:4px;border:none;border-radius:8px;background:#faf6ec;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+  .sug:hover,.sug:focus-visible{background:#f1e8d2}
+  .sug .st{font-size:12px;color:var(--sub)}
+  .sug .tag,.sug .cnt{margin-left:auto;font-size:11px;border-radius:999px;padding:1px 8px}
+  .sug .tag.buy{background:var(--blue)}.sug .tag.stock{background:var(--pink)}
+  .sug .cnt{background:#fff;color:var(--sub)}
+  .sug .shopicon{width:16px;height:16px;flex:none}
+  .more{font-size:12px;color:var(--sub);text-align:right}
+  .toastline{margin-top:12px;font-size:13px;color:var(--sub);background:#fff;border-radius:10px;padding:8px 10px;min-height:2em}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone"><div class="screen">
+    <div class="crumb">ホーム › お買い物リスト</div><h1>お買い物リスト</h1>
+    <form class="add" id="addForm" autocomplete="off">
+      <div class="row">
+        <input id="fName" placeholder="品名で探す・追加" aria-label="品名">
+        <input id="fStore" placeholder="お店" aria-label="お店（任意）">
+        <button id="fBtn" disabled>追加</button>
+      </div>
+      <div id="suggestArea"></div>
+    </form>
+    <div class="toastline" id="log" aria-live="polite"></div>
+  </div></div>
+
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>お買い物リスト・ストックリストの追加欄で、お店の欄に入力したときに、すでに使っているお店を候補に出す動きです。データは保存されません。</p>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>お店の欄に「すー」「かる」「ｶﾙ」「ﾍﾞｰｶ」と入れてみる</li>
+      <li>「ｶﾙﾃﾞｨ」と入れると、既存の書き方「カルディ」が候補に出る</li>
+      <li>「カルディ」と文字どおり同じに入れると、その候補は出ない</li>
+      <li>候補を押すと、お店の欄に入り、品名が空なら品名の欄へフォーカスが移る</li>
+      <li>品名の欄に戻ると、品名の候補に入れ替わる</li>
+      <li>お店の欄で下矢印キー → 候補へ、Esc → 閉じる</li>
+    </ul>
+    <h2>例のお店（品物の数）</h2>
+    <p style="font-size:13px">スーパー 5／カルディ 3（うち1件は「ｶﾙﾃﾞｨ」と登録）／スーパーマルエツ 2／近所の焙煎屋 1／ドラッグストア 2／ベーカリー 1／100円ショップ 1</p>
+  </aside>
+</div>
+
+<script>
+const ITEMS = [
+  ...['卵', '豆腐', '牛乳', 'もやし', 'しょうゆ'].map((n, i) => ({ n, s: 'スーパー', st: i < 3 ? 'buy' : 'stock', seq: 20 - i })),
+  { n: 'オートミール', s: 'カルディ', st: 'buy', seq: 30 }, { n: 'チャイ', s: 'ｶﾙﾃﾞｨ', st: 'stock', seq: 5 }, { n: 'コーヒー', s: 'カルディ', st: 'stock', seq: 6 },
+  { n: 'パン', s: 'ベーカリー', st: 'buy', seq: 8 }, { n: 'お刺身', s: 'スーパーマルエツ', st: 'buy', seq: 9 }, { n: '納豆', s: 'スーパーマルエツ', st: 'stock', seq: 4 },
+  { n: 'コーヒー豆', s: '近所の焙煎屋', st: 'buy', seq: 7 }, { n: '洗剤', s: 'ドラッグストア', st: 'stock', seq: 3 }, { n: '目薬', s: 'ドラッグストア', st: 'buy', seq: 2 },
+  { n: '電池', s: '100円ショップ', st: 'stock', seq: 1 }, { n: 'トイレットペーパー', st: 'buy', seq: 10 },
+];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const nameKey = (s) => s.normalize('NFKC').trim().toLowerCase();
+const searchKey = (s) => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const collator = new Intl.Collator('ja');
+
+// 使っているお店の一覧：表記ゆれは1つにまとめ、表示名は最新の書き方、件数は合計
+const stores = () => {
+  const m = new Map();
+  for (const x of [...ITEMS].sort((a, b) => b.seq - a.seq)) {
+    if (!x.s || !x.s.trim()) continue;
+    const k = nameKey(x.s);
+    if (!m.has(k)) m.set(k, { key: k, name: x.s.trim(), count: 0 });
+    m.get(k).count++;
+  }
+  return [...m.values()];
+};
+const pickStores = (q) => {
+  const terms = searchKey(q).split(/\s+/).filter(Boolean);
+  if (!terms.length) return { shown: [], more: 0 };
+  const hit = stores().filter((s) => s.name !== q.trim() && terms.every((t) => searchKey(s.name).includes(t)))
+    .sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
+  return { shown: hit.slice(0, 5), more: Math.max(0, hit.length - 5) };
+};
+const pickItems = (q) => {
+  const terms = searchKey(q).split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return ITEMS.filter((x) => terms.every((t) => searchKey(x.n).includes(t) || searchKey(x.s ?? '').includes(t))).slice(0, 5);
+};
+
+let field = 'name', closed = false;
+const shopIcon = '<svg class="shopicon" viewBox="0 0 24 24" fill="none" stroke="#443322" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M10 20v-5h4v5"/></svg>';
+
+function renderSuggest() {
+  const area = $('#suggestArea');
+  if (closed) { area.innerHTML = ''; return; }
+  if (field === 'store') {
+    const q = $('#fStore').value;
+    const { shown, more } = pickStores(q);
+    if (!shown.length) { area.innerHTML = ''; $('#log').textContent = ''; return; }
+    area.innerHTML = `<div class="suggest"><div class="label">使っているお店</div><ul aria-label="お店の候補">${shown.map((s) => `<li><button type="button" class="sug" data-store="${esc(s.name)}">${shopIcon}<span>${esc(s.name)}</span><span class="cnt">${s.count}件</span></button></li>`).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
+    $('#log').textContent = `（読み上げ）お店の候補 ${shown.length + more}件`;
+  } else {
+    const q = $('#fName').value.trim();
+    const list = pickItems(q);
+    if (!q) { area.innerHTML = ''; return; }
+    area.innerHTML = list.length ? `<div class="suggest"><div class="label">品物の候補</div><ul>${list.map((x) => `<li><button type="button" class="sug" data-item="${esc(x.n)}" data-item-store="${esc(x.s ?? '')}"><span>${esc(x.n)}</span>${x.s ? `<span class="st">${esc(x.s)}</span>` : ''}<span class="tag ${x.st}">${x.st === 'buy' ? '買う' : '家にある'}</span></button></li>`).join('')}</ul></div>`
+      : `<div class="suggest"><p style="font-size:13px">「${esc(q)}」はまだありません。追加ボタンで追加できます</p></div>`;
+  }
+}
+const sync = () => { $('#fBtn').disabled = !$('#fName').value.trim(); };
+
+$('#fName').addEventListener('focus', () => { field = 'name'; closed = false; renderSuggest(); });
+$('#fStore').addEventListener('focus', () => { field = 'store'; renderSuggest(); });
+// 入力した欄の候補を出す（フォーカスの出来事が届かない場合にも、入力した欄で判断する）
+$('#fName').addEventListener('input', () => { field = 'name'; closed = false; sync(); renderSuggest(); });
+$('#fStore').addEventListener('input', () => { field = 'store'; closed = false; renderSuggest(); });
+document.addEventListener('click', (e) => {
+  const s = e.target.closest('[data-store]');
+  if (s) {
+    $('#fStore').value = s.dataset.store; closed = true; renderSuggest();
+    const btn = $('#fBtn'); (btn.disabled ? $('#fName') : btn).focus();
+    $('#log').textContent = `お店の欄に「${s.dataset.store}」を入れました`;
+    return;
+  }
+  const it = e.target.closest('[data-item]');
+  if (it) { $('#fName').value = it.dataset.item; $('#fStore').value = it.dataset.itemStore; closed = true; renderSuggest(); sync(); $('#fBtn').focus(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
+  const t = e.target, isInput = t.id === 'fName' || t.id === 'fStore', sugs = [...document.querySelectorAll('.sug')];
+  if (!isInput && !t.classList.contains('sug')) return;
+  const back = field === 'store' ? $('#fStore') : $('#fName');
+  if (e.key === 'Escape') { e.preventDefault(); closed = true; renderSuggest(); back.focus(); }
+  else if (e.key === 'ArrowDown') { const i = isInput ? -1 : sugs.indexOf(t); if (sugs[i + 1]) { e.preventDefault(); sugs[i + 1].focus(); } }
+  else if (e.key === 'ArrowUp' && !isInput) { e.preventDefault(); const i = sugs.indexOf(t); (sugs[i - 1] ?? back).focus(); }
+});
+$('#addForm').addEventListener('submit', (e) => { e.preventDefault(); $('#log').textContent = `「${$('#fName').value}」（${$('#fStore').value || 'お店の指定なし'}）を追加しました`; $('#fName').value = ''; sync(); closed = true; renderSuggest(); });
+</script>
+</body>
+</html>
