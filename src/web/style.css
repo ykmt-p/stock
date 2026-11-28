@@ -8,7 +8,7 @@
   --orange: #f8c457;
   --yellow: #fff3c4;
   --green: #dcefd9;
-  --buy-btn: #7cc2c7;
+  --buy-btn: #a9d6d9;
   --red: rgb(203, 50, 51);
   --line: #e6dcc8;
   --accent: #8a6d3b;
@@ -104,9 +104,9 @@ ul.items li:last-child { border-bottom: none; }
 .rowbtn input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
 .nm { font-size: 16px; word-break: break-all; }
 .st { font-size: 12px; color: var(--sub); margin-left: 6px; }
-.mv { margin-left: auto; font-size: 12px; color: #fff; border-radius: 999px; padding: 3px 10px; white-space: nowrap; flex: none; }
-.mv.tobuy { background: #d9707f; }
-.mv.tostock { background: #4f8f95; }
+.mv { margin-left: auto; font-size: 12px; color: var(--text); font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; flex: none; }
+.mv.tobuy { background: var(--pink); }
+.mv.tostock { background: var(--buy-btn); }
 .tag { margin-left: auto; font-size: 11px; border-radius: 999px; padding: 2px 8px; white-space: nowrap; flex: none; }
 .tag.stock { background: var(--pink); }
 .tag.buy { background: var(--blue); }
