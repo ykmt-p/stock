@@ -49,7 +49,8 @@
       </div>
       <div id="suggestArea"></div>
     </form>
-    <div class="toastline" id="log" aria-live="polite"></div>
+    <div class="toastline" id="log"></div>
+    <div id="sr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
   </div></div>
 
   <aside class="panel">
@@ -107,29 +108,32 @@ const pickItems = (q) => {
   return ITEMS.filter((x) => terms.every((t) => searchKey(x.n).includes(t) || searchKey(x.s ?? '').includes(t))).slice(0, 5);
 };
 
-let field = 'name', closed = false;
+let field = 'name', closed = false, lastSaid = '';
+// 常設の読み上げ領域。文言が変わったときだけ書き換え、閉じたら空にする
+const say = (msg) => { if (msg === lastSaid) return; lastSaid = msg; $('#sr').textContent = msg; $('#log').textContent = msg ? `（読み上げ）${msg}` : ''; };
 const shopIcon = '<svg class="shopicon" viewBox="0 0 24 24" fill="none" stroke="#443322" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M10 20v-5h4v5"/></svg>';
 
 function renderSuggest() {
   const area = $('#suggestArea');
-  if (closed) { area.innerHTML = ''; return; }
+  if (closed) { area.innerHTML = ''; say(''); return; }
   if (field === 'store') {
     const q = $('#fStore').value;
     const { shown, more } = pickStores(q);
-    if (!shown.length) { area.innerHTML = ''; $('#log').textContent = ''; return; }
+    if (!shown.length) { area.innerHTML = ''; say(''); return; }
     area.innerHTML = `<div class="suggest"><div class="label">使っているお店</div><ul aria-label="お店の候補">${shown.map((s) => `<li><button type="button" class="sug" data-store="${esc(s.name)}">${shopIcon}<span>${esc(s.name)}</span><span class="cnt">${s.count}件</span></button></li>`).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
-    $('#log').textContent = `（読み上げ）お店の候補 ${shown.length + more}件`;
+    say(`お店の候補 ${shown.length + more}件`);
   } else {
     const q = $('#fName').value.trim();
     const list = pickItems(q);
-    if (!q) { area.innerHTML = ''; return; }
+    if (!q) { area.innerHTML = ''; say(''); return; }
+    say(list.length ? `候補 ${list.length}件` : '候補はありません');
     area.innerHTML = list.length ? `<div class="suggest"><div class="label">品物の候補</div><ul>${list.map((x) => `<li><button type="button" class="sug" data-item="${esc(x.n)}" data-item-store="${esc(x.s ?? '')}"><span>${esc(x.n)}</span>${x.s ? `<span class="st">${esc(x.s)}</span>` : ''}<span class="tag ${x.st}">${x.st === 'buy' ? '買う' : '家にある'}</span></button></li>`).join('')}</ul></div>`
       : `<div class="suggest"><p style="font-size:13px">「${esc(q)}」はまだありません。追加ボタンで追加できます</p></div>`;
   }
 }
 const sync = () => { $('#fBtn').disabled = !$('#fName').value.trim(); };
 
-$('#fName').addEventListener('focus', () => { field = 'name'; closed = false; renderSuggest(); });
+$('#fName').addEventListener('focus', () => { field = 'name'; renderSuggest(); });
 $('#fStore').addEventListener('focus', () => { field = 'store'; renderSuggest(); });
 // 入力した欄の候補を出す（フォーカスの出来事が届かない場合にも、入力した欄で判断する）
 $('#fName').addEventListener('input', () => { field = 'name'; closed = false; sync(); renderSuggest(); });
@@ -139,7 +143,7 @@ document.addEventListener('click', (e) => {
   if (s) {
     $('#fStore').value = s.dataset.store; closed = true; renderSuggest();
     const btn = $('#fBtn'); (btn.disabled ? $('#fName') : btn).focus();
-    $('#log').textContent = `お店の欄に「${s.dataset.store}」を入れました`;
+
     return;
   }
   const it = e.target.closest('[data-item]');
@@ -154,7 +158,8 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown') { const i = isInput ? -1 : sugs.indexOf(t); if (sugs[i + 1]) { e.preventDefault(); sugs[i + 1].focus(); } }
   else if (e.key === 'ArrowUp' && !isInput) { e.preventDefault(); const i = sugs.indexOf(t); (sugs[i - 1] ?? back).focus(); }
 });
-$('#addForm').addEventListener('submit', (e) => { e.preventDefault(); $('#log').textContent = `「${$('#fName').value}」（${$('#fStore').value || 'お店の指定なし'}）を追加しました`; $('#fName').value = ''; sync(); closed = true; renderSuggest(); });
+// 追加が成功したら、品名・お店の両方を空にして品名の欄へ（今の実装と同じ）
+$('#addForm').addEventListener('submit', (e) => { e.preventDefault(); const msg = `「${$('#fName').value}」（${$('#fStore').value || 'お店の指定なし'}）を追加しました`; $('#fName').value = ''; $('#fStore').value = ''; sync(); closed = true; renderSuggest(); $('#fName').focus(); $('#log').textContent = msg; });
 </script>
 </body>
 </html>
