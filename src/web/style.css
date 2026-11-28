@@ -55,7 +55,10 @@ h1 { font-size: 20px; text-align: center; margin: 4px 0 12px; }
 .hint.home-hint { text-align: left; margin: 0 0 4px; }
 .shop { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; margin: 18px 0 8px; }
 .shop i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid #d8ccb4; flex: none; }
-.shop small { font-weight: 400; font-size: 12px; color: var(--sub); }
+.shop-name { min-width: 0; overflow-wrap: anywhere; }
+.shop small { flex: none; font-weight: 400; font-size: 12px; color: var(--sub); }
+/* フォーカスを戻すために動かすとき、下のタブと通知に隠れないよう余白をとる */
+.buy-btn, .rowbtn { scroll-margin: 16px 0 calc(var(--tabbar-h) + 80px); }
 .home-items { list-style: none; }
 .home-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 9px 9px 14px; margin-bottom: 8px; font-size: 16px; }
 .home-row .nm { word-break: break-all; }

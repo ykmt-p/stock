@@ -445,7 +445,7 @@ const homeView = () => {
       ${groups
         .map((g) => {
           const color = g.key === null ? 'var(--blue)' : STORE_COLORS[storeColorIndex(g.key, STORE_COLORS.length)];
-          return `<section class="shop-group"><h2 class="shop"><i style="background:${color}"></i>${esc(g.name)}<small>${g.items.length}件</small></h2>
+          return `<section class="shop-group"><h2 class="shop"><i style="background:${color}"></i><span class="shop-name">${esc(g.name)}</span><small>${g.items.length}件</small></h2>
             <ul class="home-items">${g.items.map(homeRow).join('')}</ul></section>`;
         })
         .join('')}`
@@ -581,6 +581,9 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   if ((el as HTMLButtonElement).disabled) return;
   el.focus({ preventScroll: true });
   if (el instanceof HTMLInputElement && f.start !== null) el.setSelectionRange(f.start, f.end);
+  // 描き直しで並びが変わり、戻した先が画面の外に出たときだけ、見える位置まで動かす（下のタブに隠れる分は CSS の scroll-margin で避ける）
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'nearest' });
 };
 
 function render() {
