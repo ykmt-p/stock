@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの見た目 その場で買った</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&family=Klee+One:wght@600&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8;
+    --blue:rgb(202,226,227); --pink:rgb(247,206,208); --yellow:#fff3c4; --green:#dcefd9; --teal:#7cc2c7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:24px;max-width:880px}
+  .lead a{color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 20px}
+  .item h2{font-size:16px;display:flex;gap:8px;align-items:baseline;margin-bottom:2px}
+  .item h2 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .item .desc{font-size:12px;color:var(--sub);margin-bottom:10px;min-height:3.6em}
+  .phone{width:300px;height:610px;border-radius:34px;border:9px solid #2b2620;background:var(--bg);overflow:hidden;position:relative;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .screen{position:absolute;inset:0 0 58px 0;overflow-y:auto;padding:14px 14px 70px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:58px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px;z-index:2}
+  .tabbar span{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9.5px;color:var(--sub)}
+  .tabbar span.on{color:var(--text);font-weight:700}
+  .tabbar svg{width:22px;height:22px}
+  .toast{position:absolute;left:10px;right:10px;bottom:66px;background:#3b3329;color:#fff;border-radius:12px;padding:9px 12px;font-size:11.5px;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:3}
+  .toast.show{opacity:1;transform:none;pointer-events:auto}
+  .toast button{margin-left:auto;border:1px solid #fff8;background:none;color:#fff;border-radius:7px;padding:2px 8px;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+  .logo{font-weight:800;letter-spacing:.18em;font-size:16px}
+  .pill{display:inline-block;background:var(--band);border-radius:999px;padding:3px 11px;font-size:10.5px}
+  .muted{color:var(--sub);font-size:11px}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .row{display:flex;align-items:center;gap:8px}
+  button{font:inherit;color:inherit}
+  [data-buy]{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:32px}
+  .note li{margin-left:1.2em}
+</style>
+<style id="designCss"></style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ホームの見た目 その場で「買った」（21〜30）</h1>
+  <p class="lead">15番（お店ごとにまとめ、ホームの品物を押すとそのまま「買った」にできる）の動きはそのままに、見た目だけを変えた10案です。どの案も、品物を押すと「買った」の見た目に変わり、画面の下に「元に戻す」付きの通知が出ます（実際のアプリでは、このときストックリストへ移ります）。もう一度押すと元に戻ります。前の案は <a href="ホームのデザイン案_お店ごとの展開.html">ホームのデザイン案_お店ごとの展開.html</a> にあります。</p>
+  <div class="grid" id="grid"></div>
+  <div class="note">
+    <b>補足</b>
+    <ul>
+      <li>「買った」にした品物は、実際のアプリでは数秒後にホームから消えます（ストックリストへ移るため）。この資料では見た目を比べられるよう、消さずに残しています</li>
+      <li>30番の進み具合（何件中何件買ったか）は、その日のうちに「買った」にした数を数える仕組みを足す必要があります。ほかの案は今の仕組みのままで作れます</li>
+      <li>決まったら番号で教えてください。組み合わせ（例：「26の色＋30の進み具合」）でもかまいません</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const BUY = [
+  { n: '卵', s: 'スーパー' }, { n: '豆腐', s: 'スーパー' }, { n: '牛乳' }, { n: 'トイレットペーパー' },
+  { n: 'オートミール', s: 'カルディ' }, { n: 'コーヒー豆', s: '近所の焙煎屋' },
+];
+const NONE = 'お店の指定なし';
+const COLORS = { 'スーパー': 'var(--yellow)', 'カルディ': 'var(--pink)', '近所の焙煎屋': 'var(--green)', [NONE]: 'var(--blue)' };
+const DEEP = { 'スーパー': '#b8901a', 'カルディ': '#c4606e', '近所の焙煎屋': '#5f9a58', [NONE]: '#4f8f95' };
+const groups = (() => {
+  const m = new Map();
+  for (const x of BUY) { const k = x.s ?? NONE; if (!m.has(k)) m.set(k, []); m.get(k).push(x.n); }
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] === NONE) - (b[0] === NONE));
+})();
+
+const t = (label, on, inner, acc = '') => `<span class="${on ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${on ? acc : ''}${inner}</svg>${label}</span>`;
+const TABBAR = `<div class="tabbar">
+  ${t('ホーム', true, '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>', '<circle cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/>')}
+  ${t('買い物', false, '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>')}
+  ${t('ストック', false, '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>')}
+  ${t('一覧表', false, '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>')}
+</div>`;
+const HEAD = `<div class="between" style="margin-bottom:10px"><span class="logo">STOCK</span><span class="pill">使い方 ▼</span></div>`;
+const LEFT = `<span data-left>${BUY.length}</span>`;
+const check = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const FOOT = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+  <div style="background:var(--pink);border-radius:12px;padding:8px 10px"><div class="muted">ストック</div><b>3件</b></div>
+  <div style="background:var(--band);border-radius:12px;padding:8px 10px"><div class="muted">一覧表</div><b>9件</b></div></div>`;
+const btn = (n, s, inner, cls = '') => `<button type="button" data-buy data-name="${n}" data-shop="${s}" class="b ${cls}">${inner}</button>`;
+
+// 各案は、見た目の CSS（.dNN で囲む）と HTML を持つ。押されたボタンには .done が付く
+const designs = [
+  { name: '色の見出しと四角いチェック', desc: 'お店の名前を色の帯にし、品物は四角いチェックボックス付きの行。いちばん素直で分かりやすい', css: `
+    .d21 .shop{background:var(--c);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;margin-top:12px}
+    .d21 .b{display:flex;align-items:center;gap:10px;width:100%;border:none;border-bottom:1px solid var(--line);background:none;padding:10px 4px;font-size:14px;text-align:left}
+    .d21 .box{width:20px;height:20px;border-radius:5px;border:2px solid #b9ab8e;display:grid;place-items:center;flex:none}
+    .d21 .done .box{background:var(--teal);border-color:var(--teal)} .d21 .done .nm{color:#b3a58e;text-decoration:line-through}`,
+    html: () => `${HEAD}<div class="between"><b>買うもの ${LEFT}件</b><span class="muted">押すと「買った」</span></div>
+      ${groups.map(([s, l]) => `<div class="shop" style="--c:${COLORS[s]}">${s}</div>${l.map((n) => btn(n, s, `<span class="box">${check}</span><span class="nm">${n}</span>`)).join('')}`).join('')}${FOOT}` },
+
+  { name: '大きな丸いチェック', desc: '指で押しやすい大きな丸。押すと丸がお店の色で塗られ、ぽんと弾む', css: `
+    .d22 .shop{font-size:11px;color:var(--sub);margin:14px 0 4px;display:flex;align-items:center;gap:6px}
+    .d22 .shop i{width:8px;height:8px;border-radius:50%;background:var(--d)}
+    .d22 .b{display:flex;align-items:center;gap:12px;width:100%;border:none;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:6px;font-size:15px;text-align:left;box-shadow:0 1px 0 var(--line)}
+    .d22 .dot{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--d);display:grid;place-items:center;flex:none;transition:transform .15s}
+    .d22 .dot svg{opacity:0} .d22 .done .dot{background:var(--d);transform:scale(1.12)} .d22 .done .dot svg{opacity:1}
+    .d22 .done .nm{opacity:.45}`,
+    html: () => `${HEAD}<b style="font-size:18px">買うもの ${LEFT}</b>
+      ${groups.map(([s, l]) => `<div class="shop" style="--d:${DEEP[s]}"><i></i>${s}</div>${l.map((n) => btn(n, s, `<span class="dot">${check}</span><span class="nm">${n}</span>`, '') .replace('class="b "', `class="b" style="--d:${DEEP[s]}"`)).join('')}`).join('')}${FOOT}` },
+
+  { name: '付せん', desc: 'お店ごとの付せんに、品物を書き込んだような見た目。押すと手書きの線で消される', css: `
+    .d23 .note{background:var(--c);padding:10px 12px 12px;margin-top:14px;box-shadow:0 3px 4px rgba(0,0,0,.1);position:relative}
+    .d23 .note:nth-child(odd){transform:rotate(-1deg)} .d23 .note:nth-child(even){transform:rotate(1deg)}
+    .d23 .note:before{content:"";position:absolute;top:-7px;left:42%;width:46px;height:14px;background:rgba(255,255,255,.6)}
+    .d23 .title{font-weight:800;font-size:13px;margin-bottom:2px}
+    .d23 .b{display:block;width:100%;border:none;background:none;text-align:left;font-size:14px;padding:4px 0;position:relative}
+    .d23 .b:before{content:"□ ";color:#9b8c70} .d23 .done:before{content:"☑ ";color:#5f9a58}
+    .d23 .done .nm{background:linear-gradient(transparent 52%,#443322aa 52%,#443322aa 62%,transparent 62%);color:#9b8c70}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b><div>${groups.map(([s, l]) => `<div class="note" style="--c:${COLORS[s]}"><div class="title">${s}</div>${l.map((n) => btn(n, s, `<span class="nm">${n}</span>`)).join('')}</div>`).join('')}</div>${FOOT}` },
+
+  { name: 'レシート', desc: 'お店ごとのレシートの紙に、品物を印字したような見た目。押すと「済」の印が押される', css: `
+    .d24 .rc{background:#fff;margin-top:12px;padding:10px 14px 16px;font-size:13px;
+      -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 5px at 50% 0,#0000 98%,#000) bottom/12px 8px repeat-x;
+      mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle 5px at 50% 0,#0000 98%,#000) bottom/12px 8px repeat-x}
+    .d24 .title{text-align:center;font-weight:800;letter-spacing:.15em;border-bottom:1px dashed #cbbd9f;padding-bottom:4px;margin-bottom:4px}
+    .d24 .b{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:none;padding:6px 0;font-size:13.5px;text-align:left}
+    .d24 .st{font-size:10px;font-weight:800;color:transparent;border:2px solid transparent;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;transform:rotate(-14deg)}
+    .d24 .done .st{color:#d0505e;border-color:#d0505e} .d24 .done .nm{color:#b3a58e}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b>${groups.map(([s, l]) => `<div class="rc"><div class="title">${s}</div>${l.map((n) => btn(n, s, `<span class="nm">${n}</span><span class="st">済</span>`)).join('')}</div>`).join('')}${FOOT}` },
+
+  { name: '手書きのノート', desc: '罫線のノートに手書きの文字。押すと手書き風のチェックが付く。やわらかく親しみやすい', css: `
+    .d25{font-family:"Klee One","M PLUS Rounded 1c",sans-serif}
+    .d25 .paper{background:#fff;background-image:repeating-linear-gradient(transparent 0 31px,#e7dcc6 31px 32px);border-radius:6px;padding:4px 12px 8px 30px;margin-top:8px;position:relative;box-shadow:0 1px 0 var(--line)}
+    .d25 .paper:before{content:"";position:absolute;left:20px;top:0;bottom:0;border-left:1.5px solid #f2b4b4}
+    .d25 .title{height:32px;line-height:34px;font-size:13px;color:var(--d)}
+    .d25 .b{display:flex;align-items:center;gap:6px;width:100%;height:32px;border:none;background:none;text-align:left;font-size:15px;font-family:inherit}
+    .d25 .ck{width:16px;height:16px;border:1.5px solid #8e7f63;border-radius:3px;position:relative;flex:none}
+    .d25 .done .ck:after{content:"";position:absolute;left:3px;top:-6px;width:8px;height:14px;border:solid #d0505e;border-width:0 3px 3px 0;transform:rotate(40deg)}
+    .d25 .done .nm{color:#a99b80}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b><div class="paper">${groups.map(([s, l]) => `<div class="title" style="--d:${DEEP[s]}">― ${s} ―</div>${l.map((n) => btn(n, s, `<span class="ck"></span><span class="nm">${n}</span>`)).join('')}`).join('')}</div>${FOOT}` },
+
+  { name: '色の面に白いボタン', desc: 'お店ごとの色の面に、白くて丸い品物のボタン。押すとボタンがお店の濃い色に変わる。ポップで明るい', css: `
+    .d26 .panel{background:var(--c);border-radius:20px;padding:12px;margin-top:10px}
+    .d26 .title{font-weight:800;font-size:13px;margin-bottom:6px;display:flex;justify-content:space-between}
+    .d26 .b{display:inline-flex;align-items:center;gap:6px;border:none;background:#fff;border-radius:999px;padding:7px 14px;margin:0 6px 6px 0;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.06);transition:.15s}
+    .d26 .b svg{display:none} .d26 .done{background:var(--d);color:#fff} .d26 .done svg{display:inline}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b>${groups.map(([s, l]) => `<div class="panel" style="--c:${COLORS[s]};--d:${DEEP[s]}"><div class="title"><span>${s}</span><span class="muted">${l.length}件</span></div>${l.map((n) => btn(n, s, `${check}<span>${n}</span>`)).join('')}</div>`).join('')}${FOOT}` },
+
+  { name: 'ミニマル・大きな文字', desc: '飾りを減らし、品物の名前を大きく。押すと文字が細い線で消えて薄くなる。落ち着いた雰囲気', css: `
+    .d27 .title{font-size:10px;letter-spacing:.2em;color:var(--sub);margin:18px 0 2px}
+    .d27 .b{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;border-top:1px solid var(--line);background:none;padding:12px 2px;font-size:18px;font-weight:700;text-align:left}
+    .d27 .ar{font-size:11px;color:var(--sub);font-weight:400}
+    .d27 .nm{background:linear-gradient(#443322,#443322) no-repeat 0 55%/0 1.5px;transition:background-size .25s,color .25s}
+    .d27 .done .nm{background-size:100% 1.5px;color:#c2b59d} .d27 .done .ar{visibility:hidden}`,
+    html: () => `<div style="font-size:11px;letter-spacing:.3em;color:var(--sub)">STOCK</div><div style="font-size:24px;font-weight:800;margin:6px 0 0">買うもの ${LEFT}</div>
+      ${groups.map(([s, l]) => `<div class="title">${s}</div>${l.map((n) => btn(n, s, `<span class="nm">${n}</span><span class="ar">買った</span>`)).join('')}`).join('')}${FOOT}` },
+
+  { name: '右に「買った」ボタン', desc: '品物の行の右端に「買った」ボタン。押す場所がはっきりしていて、まちがえて押しにくい', css: `
+    .d28 .title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin:14px 0 6px}
+    .d28 .title i{width:12px;height:12px;border-radius:4px;background:var(--c);border:1px solid #d8ccb4}
+    .d28 .rowc{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:6px;font-size:14px}
+    .d28 .b{border:none;border-radius:999px;background:var(--teal);color:#fff;font-size:11.5px;font-weight:700;padding:5px 12px;white-space:nowrap}
+    .d28 .done{background:#e8e2d4;color:var(--sub)} .d28 .rowc:has(.done) .nm{color:#b3a58e;text-decoration:line-through}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b>${groups.map(([s, l]) => `<div class="title"><i style="--c:${COLORS[s]}"></i>${s}</div>${l.map((n) => `<div class="rowc"><span class="nm">${n}</span>${btn(n, s, '<span class="lb">買った</span>')}</div>`).join('')}`).join('')}${FOOT}` },
+
+  { name: '頭文字の丸', desc: '品物の頭文字をお店の色の丸に入れて、アイコンのように見せる。押すと丸がチェックに変わる', css: `
+    .d29 .title{font-size:11px;font-weight:700;color:var(--d);margin:14px 0 4px}
+    .d29 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .d29 .b{display:flex;align-items:center;gap:8px;border:none;background:#fff;border-radius:14px;padding:8px;font-size:13px;text-align:left;box-shadow:0 1px 0 var(--line)}
+    .d29 .ini{width:32px;height:32px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:800;color:var(--d);flex:none}
+    .d29 .ini svg{display:none} .d29 .done .ini{background:var(--d)} .d29 .done .ini span{display:none} .d29 .done .ini svg{display:block}
+    .d29 .done .nm{color:#b3a58e}`,
+    html: () => `${HEAD}<b>買うもの ${LEFT}件</b>${groups.map(([s, l]) => `<div class="title" style="--d:${DEEP[s]}">${s}</div><div class="grid2">${l.map((n) => btn(n, s, `<span class="ini" style="--c:${COLORS[s]};--d:${DEEP[s]}"><span>${n[0]}</span>${check}</span><span class="nm">${n}</span>`)).join('')}</div>`).join('')}${FOOT}` },
+
+  { name: '進み具合が見える', desc: '上に全体の進み具合の輪、お店ごとに「2件中1件」の棒。買い物が終わりに近づくのが分かって楽しい', css: `
+    .d30 .ring{width:70px;height:70px;flex:none}
+    .d30 .shop{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+    .d30 .bar{height:6px;border-radius:3px;background:#efe6d3;overflow:hidden;margin:4px 0 6px}
+    .d30 .bar i{display:block;height:100%;background:var(--d);width:0;transition:width .3s}
+    .d30 .b{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;padding:5px 0;font-size:14px;text-align:left}
+    .d30 .ck{width:18px;height:18px;border-radius:50%;border:2px solid var(--d);display:grid;place-items:center;flex:none}
+    .d30 .ck svg{opacity:0} .d30 .done .ck{background:var(--d)} .d30 .done .ck svg{opacity:1} .d30 .done .nm{color:#b3a58e;text-decoration:line-through}`,
+    html: () => `${HEAD}<div class="row" style="background:#fff;border-radius:16px;padding:10px 12px;border:1px solid var(--line)">
+        <svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#efe6d3" stroke-width="5"/><circle data-ring cx="18" cy="18" r="15" fill="none" stroke="#f0a43a" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/><text x="18" y="21" text-anchor="middle" font-size="9" font-weight="800" fill="#443322" data-pct>0%</text></svg>
+        <div><b style="font-size:15px">今日の買い物</b><div class="muted">あと ${LEFT}件・${groups.length}軒</div></div></div>
+      ${groups.map(([s, l]) => `<div class="shop" style="--d:${DEEP[s]}" data-group><div class="between"><b style="font-size:13px">${s}</b><span class="muted"><span data-got>0</span> / ${l.length}</span></div><div class="bar"><i></i></div>${l.map((n) => btn(n, s, `<span class="ck">${check}</span><span class="nm">${n}</span>`)).join('')}</div>`).join('')}${FOOT}` },
+];
+
+document.getElementById('designCss').textContent = designs.map((d) => d.css).join('\n');
+document.getElementById('grid').innerHTML = designs.map((d, i) => {
+  const no = i + 21;
+  return `<div class="item"><h2><span class="no">${no}</span>${d.name}</h2><p class="desc">${d.desc}</p>
+    <div class="phone"><div class="screen d${no}">${d.html()}</div>
+      <div class="toast"><span class="msg"></span><button type="button" data-undo>元に戻す</button></div>${TABBAR}</div></div>`;
+}).join('');
+
+// 押すと「買った」に。もう一度押すか「元に戻す」で戻る
+const timers = new WeakMap();
+const refresh = (screen) => {
+  const left = screen.querySelectorAll('[data-buy]:not(.done)').length;
+  screen.querySelectorAll('[data-left]').forEach((el) => { el.textContent = left; });
+  screen.querySelectorAll('[data-group]').forEach((g) => {
+    const all = g.querySelectorAll('[data-buy]').length, got = g.querySelectorAll('[data-buy].done').length;
+    g.querySelector('[data-got]').textContent = got; g.querySelector('.bar i').style.width = `${(got / all) * 100}%`;
+  });
+  const ring = screen.querySelector('[data-ring]');
+  if (ring) { const pct = Math.round(((BUY.length - left) / BUY.length) * 100); ring.setAttribute('stroke-dasharray', `${pct} 100`); screen.querySelector('[data-pct]').textContent = `${pct}%`; }
+};
+document.addEventListener('click', (e) => {
+  const phone = e.target.closest('.phone'); if (!phone) return;
+  const toast = phone.querySelector('.toast'), screen = phone.querySelector('.screen');
+  const b = e.target.closest('[data-buy]');
+  if (b) {
+    const on = b.classList.toggle('done');
+    refresh(screen);
+    if (on) {
+      toast.querySelector('.msg').textContent = `「${b.dataset.name}」をストックリストへ移しました`;
+      toast.classList.add('show'); toast.dataset.target = b.dataset.name;
+      clearTimeout(timers.get(toast)); timers.set(toast, setTimeout(() => toast.classList.remove('show'), 4000));
+    } else toast.classList.remove('show');
+    return;
+  }
+  if (e.target.closest('[data-undo]')) {
+    const b2 = [...screen.querySelectorAll('[data-buy].done')].find((x) => x.dataset.name === toast.dataset.target);
+    if (b2) { b2.classList.remove('done'); refresh(screen); }
+    toast.classList.remove('show');
+  }
+});
+</script>
+</body>
+</html>
