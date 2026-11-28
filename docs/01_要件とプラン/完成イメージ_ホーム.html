@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームの完成イメージ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8;
+    --blue:rgb(202,226,227); --pink:rgb(247,206,208); --yellow:#fff3c4; --green:#dcefd9; --teal:#7cc2c7; --red:rgb(203,50,51);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:380px;max-width:100%;background:#fff;border-radius:16px;padding:20px;font-size:14px}
+  .panel h2{font-size:16px;margin:18px 0 6px}.panel h2:first-child{margin-top:0}
+  .panel ul{padding-left:18px}
+  .panel button{font:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer}
+  .panel button.on{background:var(--band);border-color:#c9bd93;font-weight:700}
+  .art{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .art figure{width:104px;text-align:center;font-size:11px;color:var(--sub)}
+  .art figure div{width:88px;height:88px;margin:0 auto 2px;display:grid;place-items:center}
+
+  .phone{width:375px;max-width:100%;height:760px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{position:absolute;inset:0 0 64px 0;overflow-y:auto;padding:16px 16px 90px}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
+  .tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub)}
+  .tabbar span.on{color:var(--text);font-weight:700}
+  .tabbar svg{width:26px;height:26px}
+  .toast{position:absolute;left:12px;right:12px;bottom:76px;background:#3b3329;color:#fff;border-radius:12px;padding:11px 14px;font-size:13px;display:flex;gap:10px;align-items:center;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+  .toast.show{opacity:1;transform:none;pointer-events:auto}.toast.error{background:var(--red)}
+  .toast button{margin-left:auto;border:1px solid #fff8;background:none;color:#fff;border-radius:8px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+
+  .logo{font-weight:800;letter-spacing:.2em;font-size:19px}
+  .pill{border:none;background:var(--band);border-radius:999px;padding:5px 13px;font:inherit;font-size:12px;cursor:pointer}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .howto{font-size:13px;line-height:1.8;background:#fff;border-radius:12px;padding:10px 12px 10px 30px;margin-top:8px}
+  h1{font-size:18px;margin:16px 0 2px}
+  .hint{font-size:12px;color:var(--sub)}
+  .shop{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;margin:16px 0 7px}
+  .shop i{width:13px;height:13px;border-radius:4px;background:var(--c);border:1px solid #d8ccb4}
+  .shop small{font-weight:400;color:var(--sub)}
+  .row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 9px 9px 14px;margin-bottom:7px;font-size:15px}
+  .buy{border:none;border-radius:999px;background:var(--teal);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:6px 14px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+  .buy:disabled{background:#e8e2d4;color:var(--sub);cursor:progress}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .cards a{display:block;border-radius:14px;padding:10px 12px;color:inherit;text-decoration:none}
+  .cards small{display:block;font-size:12px;color:var(--sub)}
+  .cards b{font-size:18px}
+  .foot{text-align:center;font-size:11px;color:var(--sub);margin-top:20px}
+  .empty{text-align:center;background:#fff;border-radius:16px;padding:18px 14px;margin-top:12px;border:1px solid var(--line)}
+  .empty div{width:120px;margin:0 auto}
+  .empty p{font-size:13px}
+  .empty a{display:inline-block;margin-top:8px;background:var(--blue);border-radius:999px;padding:6px 14px;font-size:13px;color:inherit;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone">
+    <div class="screen" id="screen"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn" tabindex="-1">元に戻す</button></div>
+    <div class="tabbar" id="tabbar"></div>
+  </div>
+
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>作り変えた後のホーム画面です。デザイン案の15番（お店ごと・ホームから「買った」）の動きと、28番（右に「買った」ボタン）の見た目を合わせています。データは保存されず、再読み込みで元に戻ります。</p>
+    <h2>状態を切り替える</h2>
+    <div id="modes">
+      <button data-mode="normal" class="on">通常</button>
+      <button data-mode="empty">買うものが0件</button>
+      <button data-mode="busy">処理中の品物がある</button>
+      <button data-mode="fail">保存に失敗する</button>
+      <button data-mode="stale">読み直しに失敗した</button>
+    </div>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>「買った」を押す → 行が消え、下の「ストック」の件数が増える。「元に戻す」で戻る</li>
+      <li>お店の品物を全部「買った」にすると、そのお店の見出しも消える</li>
+      <li>「処理中の品物がある」：1つの品物の「買った」が押せない</li>
+      <li>「保存に失敗する」：押しても行は消えず、赤い通知が出る</li>
+      <li>「読み直しに失敗した」：見出しの上に通信の警告と「読み直す」が出る</li>
+      <li>「カルディ」と「ｶﾙﾃﾞｨ」は同じお店にまとまる（表示は新しい方の書き方）</li>
+      <li>「使い方 ▼」で説明が開く</li>
+    </ul>
+    <h2>新しく描いた画像</h2>
+    <div class="art" id="art"></div>
+    <p style="font-size:12px;color:var(--sub);margin-top:6px">しぐれにさんのイラストは使いません。ロゴは文字にし、イラストのクレジットは外します。</p>
+  </aside>
+</div>
+
+<script>
+const ART = {
+  emptyBasket: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="50" fill="rgb(202,226,227)" opacity=".55"/>
+    <path d="M36 62q24-34 48 0" stroke="#443322" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M24 62h72l-7 34a5 5 0 0 1-5 4H36a5 5 0 0 1-5-4z" fill="#fff" stroke="#443322" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M47 80q3 3 6 0M67 80q3 3 6 0" stroke="#443322" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M56 88q4 3 8 0" stroke="#443322" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M90 30l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#f6bf68"/><circle cx="28" cy="38" r="3" fill="rgb(247,206,208)"/></svg>`,
+  worriedBag: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="50" fill="rgb(247,206,208)" opacity=".55"/>
+    <path d="M30 46h60l-5 52a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4z" fill="#e9c99f" stroke="#443322" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M46 50V40a14 14 0 0 1 28 0v10" stroke="#443322" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M45 66l8 3M75 66l-8 3" stroke="#443322" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="74" r="2.8" fill="#443322"/><circle cx="70" cy="74" r="2.8" fill="#443322"/>
+    <path d="M53 88q7-5 14 0" stroke="#443322" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 52q4 7 0 10q-4-3 0-10z" fill="#7cc2c7"/></svg>`,
+  appIcon: `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.4" fill="#fff9f4"/><rect width="24" height="24" rx="5.4" fill="#ebe4c9" opacity=".55"/>
+    <circle cx="15.6" cy="8.6" r="4.6" fill="#f0a43a" fill-opacity=".65"/>
+    <g transform="translate(4 4.6) scale(.67)" fill="none" stroke="#443322" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8l9 4 9-4-9-4z" fill="rgb(247,206,208)" stroke="none"/><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></g></svg>`,
+};
+
+const COLORS = ['var(--yellow)', 'var(--pink)', 'var(--green)'];
+const NONE = 'お店の指定なし';
+// 並びは最後に操作したものが上（seq が大きいほど新しい）。「ｶﾙﾃﾞｨ」は表記ゆれの例
+const seed = () => [
+  { id: 1, n: '卵', s: 'スーパー', seq: 9 }, { id: 2, n: '豆腐', s: 'スーパー', seq: 8 }, { id: 3, n: '牛乳', seq: 7 }, { id: 4, n: 'トイレットペーパー', seq: 6 },
+  { id: 5, n: 'オートミール', s: 'カルディ', seq: 5 }, { id: 7, n: 'チャイ', s: 'ｶﾙﾃﾞｨ', seq: 3 }, { id: 6, n: 'コーヒー豆', s: '近所の焙煎屋', seq: 4 },
+];
+let seqMax = 9;
+const storeKey = (s) => (s && s.trim() ? s.normalize('NFKC').trim().toLowerCase() : null);
+const collator = new Intl.Collator('ja');
+let buy = seed(), stockN = 3, mode = 'normal', howto = false, lastMoved = null, timer;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// 比較用の値でまとめ、表示名はまとまりの中でいちばん新しい品物のお店の書き方。未入力は key=null
+const group = (list) => {
+  const m = new Map();
+  for (const x of [...list].sort((a, b) => b.seq - a.seq)) {
+    const k = storeKey(x.s);
+    if (!m.has(k)) m.set(k, { key: k, name: k === null ? NONE : x.s.trim(), items: [] });
+    m.get(k).items.push(x);
+  }
+  return [...m.values()].sort((a, b) => b.items.length - a.items.length || (a.key === null) - (b.key === null) || collator.compare(a.name, b.name));
+};
+
+const tab = (label, on, inner, acc = '') => `<span class="${on ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${on ? acc : ''}${inner}</svg>${label}</span>`;
+$('#tabbar').innerHTML = tab('ホーム', true, '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>', '<circle cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/>')
+  + tab('買い物', false, '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>')
+  + tab('ストック', false, '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>')
+  + tab('一覧表', false, '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>');
+
+function render() {
+  const groups = group(buy);
+  let ci = 0;
+  $('#screen').innerHTML = `
+    <div class="between"><span class="logo">STOCK</span><button class="pill" id="howto">使い方 ${howto ? '▲' : '▼'}</button></div>
+    ${howto ? `<ol class="howto"><li>ストックリストに家にあるものを入れる</li><li>お買い物リストに家にないものを入れる</li><li>買ったら、ホームかお買い物リストで「買った」 → ストックリストへ</li><li>使い切ったら、ストックリストの品物をタップ → お買い物リストへ</li><li>いらなくなったら一覧表から削除</li><li>買えるお店が限られるものは、お店も一緒にメモ</li></ol>` : ''}
+    ${mode === 'stale' ? `<div style="background:#fbe3e3;color:var(--red);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-top:10px;display:flex;gap:8px;align-items:center" role="alert">通信できません。最新の状態ではない可能性があります<button class="pill" style="margin-left:auto;background:#fff">読み直す</button></div>` : ''}
+    <h1 tabindex="-1" id="h">買うもの ${buy.length}件</h1>
+    ${buy.length ? `<p class="hint">「買った」を押すと、品物がストックリストに入ります</p>` : ''}
+    ${buy.length ? groups.map(({ key, name: s, items: l }) => {
+      // お店の比較用の値から色を決める（同じお店はいつも同じ色。表記ゆれでも同じ色）
+      const c = key === null ? 'var(--blue)' : COLORS[[...key].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7) % COLORS.length];
+      return `<section><h2 class="shop"><i style="--c:${c}"></i>${esc(s)} <small>${l.length}件</small></h2>
+        ${l.map((x) => `<div class="row"><span>${esc(x.n)}</span><button class="buy" data-id="${x.id}" ${mode === 'busy' && x.id === 3 ? 'disabled aria-busy="true"' : ''} aria-label="${esc(x.n)}${x.s ? `（${esc(x.s)}）` : ''}を「買った」にしてストックリストに入れる">${mode === 'busy' && x.id === 3 ? '処理中' : '買った'}</button></div>`).join('')}</section>`;
+    }).join('') : `<div class="empty"><div>${ART.emptyBasket}</div><p><b>買うものはありません</b></p><p style="color:var(--sub)">お買い物リストで追加できます</p><a href="#">お買い物リストへ</a></div>`}
+    <div class="cards"><a href="#" style="background:var(--pink)"><small>ストック</small><b>${stockN}件</b></a><a href="#" style="background:var(--band)"><small>一覧表</small><b>${buy.length + stockN}件</b></a></div>
+    <p class="foot">わが家・開発者 さん</p>`;
+  $('#howto').onclick = () => { howto = !howto; render(); };
+}
+
+// 取り消せるのは直前の1操作だけ。5秒が過ぎたらボタンを操作の対象から外し、取り消しの処理も捨てる
+let undoFn = null, deadline = 0;
+const hideToast = () => { $('#toast').classList.remove('show'); $('#toastBtn').tabIndex = -1; undoFn = null; };
+function toast(msg, undo, err) {
+  $('#toastMsg').textContent = msg; $('#toast').classList.toggle('error', !!err);
+  $('#toastBtn').style.display = undo ? '' : 'none'; $('#toastBtn').tabIndex = undo ? 0 : -1;
+  undoFn = undo ?? null; deadline = Date.now() + 5000;
+  $('#toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(hideToast, 5000);
+}
+$('#toastBtn').onclick = () => { const f = undoFn; const ok = Date.now() <= deadline; hideToast(); if (f && ok) f(); };
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.buy'); if (!b || b.disabled) return;
+  const id = +b.dataset.id, x = buy.find((y) => y.id === id); if (!x) return;
+  if (mode === 'fail') { toast('保存できませんでした。もう一度お試しください', null, true); return; }
+  // 押した行が消えるので、次の行（無ければ前の行、それも無ければ見出し）へフォーカスを移す
+  const btns = [...document.querySelectorAll('.buy:not(:disabled)')], i = btns.indexOf(b);
+  const next = (btns[i + 1] ?? btns[i - 1])?.dataset.id;
+  buy = buy.filter((y) => y.id !== id); stockN++; render();
+  (next ? document.querySelector(`.buy[data-id="${next}"]`) : $('#h'))?.focus();
+  // 取り消した品物は、最新の操作として先頭に戻る
+  toast(`「${x.n}」をストックリストに入れました`, () => { buy = [{ ...x, seq: ++seqMax }, ...buy.filter((y) => y.id !== x.id)]; stockN--; render(); });
+});
+document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => {
+  mode = b.dataset.mode; document.querySelectorAll('#modes button').forEach((x) => x.classList.toggle('on', x === b));
+  buy = mode === 'empty' ? [] : seed(); stockN = 3; hideToast(); render();
+});
+$('#art').innerHTML = [['emptyBasket', '空のかご（空のとき）'], ['worriedBag', '困り顔の紙袋（ログイン切れなど）'], ['appIcon', 'アプリのアイコン']]
+  .map(([k, t]) => `<figure><div>${ART[k]}</div>${t}</figure>`).join('');
+render();
+</script>
+</body>
+</html>

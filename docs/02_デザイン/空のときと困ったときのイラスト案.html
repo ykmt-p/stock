@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空のとき・困ったときのイラスト案</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  h2{font-size:18px;margin:28px 0 4px}
+  .lead,.sublead{color:var(--sub);font-size:14px;margin-bottom:14px;max-width:880px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+  .card .pic{width:150px;height:150px;margin:0 auto 6px}
+  .card h3{font-size:14px;display:flex;gap:8px;justify-content:center;align-items:baseline}
+  .card h3 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:12px}
+  .card p{font-size:12px;color:var(--sub);margin-top:2px}
+  .demo{margin-top:10px;background:var(--bg);border-radius:10px;padding:8px;font-size:11px}
+  .demo .mini{width:70px;height:70px;margin:0 auto}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:32px}
+  .note li{margin-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>空のとき・困ったときのイラスト案</h1>
+  <p class="lead">前の「空のかご」「困り顔の紙袋」を描き直しました。どれも、タブのアイコンと同じく、茶色の線にアプリの色を少し差し、後ろに色の丸を置いています。各カードの下に、実際の画面での大きさ（小）と文言の例も載せています。</p>
+
+  <h2>空のとき（E1〜E6）</h2>
+  <p class="sublead">使う場所：お買い物リスト・ストックリスト・一覧表が空のとき、ホームの「買うものはありません」</p>
+  <div class="grid" id="empty"></div>
+
+  <h2>困ったとき（R1〜R6）</h2>
+  <p class="sublead">使う場所：ログインの有効期限が切れたとき、家族として登録されていないとき、読み込めなかったとき。1枚を3つの場面で使い回す案（R3・R4）と、場面ごとに描き分ける案（R1・R2・R5 の組み合わせ）があります。</p>
+  <div class="grid" id="trouble"></div>
+
+  <div class="note">
+    <b>選び方のヒント</b>
+    <ul>
+      <li>アプリのねこのモチーフを続けるなら E1・E4 と R3、道具だけでまとめるなら E2・E3 と R4 です</li>
+      <li>困ったときは、場面ごとに描き分けると何が起きたか伝わりやすくなります：ログイン切れ＝R1（鍵）、未登録＝R5（名札）、読み込めない＝R2（雲）</li>
+      <li>決まったら「E◯・R◯」のように番号で教えてください（困ったときを描き分けるなら「R1・R5・R2」など）</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const K = '#443322';
+const C = { blue: 'rgb(202,226,227)', pink: 'rgb(247,206,208)', orange: '#f0a43a', yellow: '#f8c457', cream: '#ebe4c9', teal: '#7cc2c7' };
+// 120×120 の座標で描く。線は茶色・太さ3.5・角丸
+const P = (inner, bg, bgPos = [76, 40, 30]) => `<svg viewBox="0 0 120 120" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="${bgPos[0]}" cy="${bgPos[1]}" r="${bgPos[2]}" fill="${bg}" stroke="none"/>${inner}</svg>`;
+const dot = (x, y, r = 2.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}" stroke="none"/>`;
+
+const EMPTY = [
+  { name: 'のぞきこむねこ', desc: '空っぽの箱を、ねこがのぞきこむ。「なにもないね」というやさしい雰囲気', svg: P(
+    `<path d="M24 64h72v34a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4z" fill="#fff"/><path d="M24 64l-8-10h88l-8 10" fill="${C.cream}"/>
+     <path d="M44 64V40l9 6h14l9-6v24" fill="#fff"/>${dot(54, 54, 2.4)}${dot(66, 54, 2.4)}<path d="M57 59q3 2 6 0" stroke-width="2.6"/>
+     <path d="M46 64h28" stroke-width="3.5"/><path d="M90 30q0-6 6-6t6 6q0 4-6 6v4" stroke-width="3"/>${dot(96, 46, 2)}`, C.blue, [62, 56, 46]) },
+  { name: '2色のかご', desc: 'タブのアイコンと同じ描き方の、空っぽのかご。いちばんシンプルで、どの画面にもなじむ', svg: P(
+    `<path d="M34 58q26-32 52 0"/><path d="M20 58h80l-8 38a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5z" fill="#fff"/>
+     <path d="M24 70h72M27 84h66" stroke-width="2.6" stroke="${C.cream}"/><path d="M20 58h80l-8 38a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5z"/>
+     <path d="M92 24l2.5-6 2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5z" fill="${C.yellow}" stroke="none"/>`, C.pink, [80, 44, 28]) },
+  { name: 'まっさらなメモ', desc: 'まだ何も書いていないメモ帳とえんぴつ。「これから書こう」と前向きな印象', svg: P(
+    `<rect x="26" y="20" width="56" height="78" rx="7" fill="#fff"/><rect x="42" y="14" width="24" height="12" rx="4" fill="${C.orange}"/>
+     <path d="M38 46h32M38 60h32M38 74h20" stroke-dasharray="4 7" stroke-width="3" stroke="#c9bd9f"/>
+     <path d="M78 96l18-38 8 4-18 38-9 4z" fill="${C.yellow}"/><path d="M96 58l3-6 8 4-3 6"/><path d="M77 104l2-8 6 3"/>`, C.blue, [80, 54, 30]) },
+  { name: 'かごでおひるね', desc: '空のかごの中で、ねこがすやすや眠っている。空っぽでも和める', svg: P(
+    `<path d="M20 62h80l-8 34a6 6 0 0 1-6 5H34a6 6 0 0 1-6-5z" fill="#fff"/>
+     <path d="M36 62q0-16 24-16t24 16" fill="#cfcac4"/><path d="M40 50l-2-10 9 6M80 50l2-10-9 6" fill="#cfcac4"/>
+     <path d="M48 56q3 3 6 0M66 56q3 3 6 0" stroke-width="2.6"/><path d="M20 62h80"/>
+     <path d="M86 30h8l-8 9h8M98 18h6l-6 7h6" stroke-width="2.6"/>`, C.pink, [64, 58, 44]) },
+  { name: 'からっぽの棚', desc: '棚が空いていて、葉っぱが1枚ひらり。落ち着いていて大人っぽい', svg: P(
+    `<path d="M24 22v80M96 22v80M24 48h72M24 76h72" />
+     <path d="M58 92q8-14 20-10-4 12-20 10z" fill="#8cc08a"/><path d="M60 91q8-4 14-8" stroke-width="2.4"/>
+     <path d="M40 68q4-6 10-4" stroke-width="2.6" stroke="#c9bd9f"/>`, C.cream, [60, 62, 44]) },
+  { name: 'カートと小鳥', desc: '空っぽのカートの持ち手に、小鳥がちょこんととまる。軽やかで楽しい', svg: P(
+    `<path d="M14 34h12l9 46h48l8-32H30"/>${dot(42, 94, 5)}${dot(78, 94, 5)}
+     <path d="M80 30q6-12 18-8 4 2 4 8-8 6-18 4" fill="${C.yellow}"/>${dot(94, 26, 1.8)}<path d="M102 28l6 1-5 3" fill="${C.orange}" stroke-width="2.4"/>
+     <path d="M86 34v6M92 35v5" stroke-width="2.4"/>`, C.blue, [66, 58, 42]) },
+];
+
+const TROUBLE = [
+  { name: '鍵と時計（ログイン切れ）', desc: '鍵がかかって、時計が回っている。「時間が過ぎたのでもう一度」が伝わる', scene: 'ログインの有効期限が切れました', svg: P(
+    `<rect x="30" y="54" width="52" height="44" rx="8" fill="#fff"/><path d="M42 54V42a14 14 0 0 1 28 0v12"/>${dot(56, 72, 4)}<path d="M56 76v8"/>
+     <circle cx="88" cy="36" r="14" fill="#fff"/><path d="M88 28v8l5 4" stroke-width="3"/>`, C.blue, [72, 50, 40]) },
+  { name: '雲と途切れた電波（読み込めない）', desc: '雲から出た電波が途中で切れている。「つながらない」がひと目で分かる', scene: '読み込めませんでした', svg: P(
+    `<path d="M34 76a16 16 0 0 1 4-31 22 22 0 0 1 42-4 16 16 0 0 1 6 35z" fill="#fff"/>
+     <path d="M48 96q12-10 24 0" stroke-dasharray="3 6"/><path d="M42 106q18-14 36 0" stroke-dasharray="3 6" stroke="#c9bd9f"/>
+     ${dot(54, 60, 2.4)}${dot(68, 60, 2.4)}<path d="M56 68q5-3 10 0" stroke-width="2.6"/>`, C.pink, [60, 54, 44]) },
+  { name: '首をかしげるねこ', desc: 'ねこが「？」と首をかしげる。どの場面にも使えて、怒っている印象にならない', scene: '3つの場面で共通', svg: P(
+    `<g transform="rotate(-12 60 66)"><path d="M36 96q-8-18-2-36l-2-22 14 11q14-5 28 0l14-11-2 22q6 18-2 36q-24 8-48 0z" fill="#fff"/>
+     ${dot(50, 70)}${dot(70, 70)}<path d="M56 80q4 3 8 0" stroke-width="2.6"/><path d="M40 78h-8M40 84h-7M80 78h8M80 84h7" stroke-width="2"/></g>
+     <path d="M90 26q0-8 8-8t8 8q0 5-8 8v5" stroke-width="3.2"/>${dot(98, 47, 2.2)}`, C.blue, [62, 62, 44]) },
+  { name: '箱と「!」', desc: '箱の横に、小さな「!」の吹き出し。道具だけで描いた、すっきりした案', scene: '3つの場面で共通', svg: P(
+    `<path d="M22 56l34-15 34 15v34L56 105 22 90z" fill="#fff"/><path d="M22 56l34 15 34-15-34-15z" fill="${C.pink}"/>
+     <path d="M22 56l34 15 34-15M56 71v34"/>
+     <circle cx="92" cy="30" r="14" fill="#fff"/><path d="M92 22v9"/>${dot(92, 37, 2.2)}`, C.yellow, [70, 50, 36]) },
+  { name: '名札と「？」（未登録）', desc: '名前が書かれていない名札。「まだ家族として登録されていない」ことが伝わる', scene: '家族として登録されていません', svg: P(
+    `<path d="M60 20v14"/><rect x="26" y="34" width="68" height="56" rx="10" fill="#fff"/><rect x="26" y="34" width="68" height="16" rx="8" fill="${C.cream}"/>
+     <path d="M26 46h68"/><path d="M54 62q0-6 6-6t6 6q0 4-6 6v4" stroke-width="3.2"/>${dot(60, 80, 2.2)}`, C.pink, [70, 52, 40]) },
+  { name: 'しょんぼり紙袋', desc: '前の紙袋を、怒って見えないよう下がり眉と小さな口に描き直したもの', scene: '3つの場面で共通', svg: P(
+    `<path d="M30 46h60l-5 52a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4z" fill="#e9c99f"/><path d="M46 50V40a14 14 0 0 1 28 0v10"/>
+     <path d="M44 66l8-3M76 66l-8-3" stroke-width="3"/>${dot(50, 74)}${dot(70, 74)}<path d="M55 88q5-3 10 0" stroke-width="3"/>
+     <path d="M84 56q4 7 0 10q-4-3 0-10z" fill="${C.teal}" stroke="none"/>`, C.blue, [62, 64, 44]) },
+];
+
+const card = (prefix) => (d, i) => `<div class="card"><div class="pic">${d.svg}</div>
+  <h3><span class="no">${prefix}${i + 1}</span>${d.name}</h3><p>${d.desc}</p>
+  <div class="demo"><div class="mini">${d.svg}</div>${prefix === 'E' ? 'お買い物リストは空です' : d.scene}</div></div>`;
+document.getElementById('empty').innerHTML = EMPTY.map(card('E')).join('');
+document.getElementById('trouble').innerHTML = TROUBLE.map(card('R')).join('');
+</script>
+</body>
+</html>
