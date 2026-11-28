@@ -108,7 +108,7 @@ const suggestionsOpen = () => state.phase === 'ready' && state.view !== 'home' &
 const announce = () => {
   if (!suggestionsOpen()) return say('');
   const { shown, more } = pickSuggestions(state.items, currentQuery());
-  say(shown.length ? `候補 ${shown.length + more} 件` : '候補はありません');
+  say(shown.length ? `候補${shown.length + more}件` : '候補はありません');
 };
 
 // ---- 書き込みの順番 ----
@@ -385,7 +385,7 @@ const deleteSelected = () => {
       for (const id of ids) state.selected.delete(id);
       render();
       if (state.view === 'all') (document.querySelector<HTMLElement>('#fSearch') ?? $('#screen')).focus();
-      if (opId === lastOpId) showToast(`${r.data.deleted} 件を削除しました`);
+      if (opId === lastOpId) showToast(`${r.data.deleted}件を削除しました`);
       return;
     }
     if (r.kind === 'error' && r.code === 'not_found') for (const id of ids) state.selected.delete(id);
@@ -424,8 +424,8 @@ const homeView = () => {
     </div>
     <a class="all-btn" href="#all">一覧表</a>
     <div class="cards">
-      <a class="bigcard" href="#buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト" width="400" height="400">${nb} 件</a>
-      <a class="bigcard" href="#stock"><img src="${IMG}inventoryList.png" alt="ストックリスト" width="400" height="400">${ns} 件</a>
+      <a class="bigcard" href="#buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト" width="400" height="400">${nb}件</a>
+      <a class="bigcard" href="#stock"><img src="${IMG}inventoryList.png" alt="ストックリスト" width="400" height="400">${ns}件</a>
     </div>
     <p class="foot">${state.me ? `${esc(state.me.householdName)}・${esc(state.me.displayName)} さん<br>` : ''}イラスト: <a href="https://www.shigureni.com/" target="_blank" rel="noopener">しぐれに</a></p>`;
 };
@@ -459,7 +459,7 @@ const suggestArea = () => {
     const none = state.view === 'all' ? '一致する品物はありません' : `「${esc(q)}」はまだありません。追加ボタンで追加できます`;
     return `<div class="suggest"><p class="none">${none}</p></div>`;
   }
-  return `<div class="suggest"><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか ${more} 件</p>` : ''}</div>`;
+  return `<div class="suggest"><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか${more}件</p>` : ''}</div>`;
 };
 
 const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
@@ -490,8 +490,8 @@ const allArea = () => {
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
       )
       .join('')}</ul>
-    <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ ${n} 件を削除`}</button>
-    ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは ${LIMITS.deleteMax} 件までです</p>` : ''}`;
+    <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ${n}件を削除`}</button>
+    ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは${LIMITS.deleteMax}件までです</p>` : ''}`;
 };
 
 const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
@@ -637,7 +637,7 @@ screen.addEventListener('click', (e) => {
     location.reload();
   } else if (action === 'delete') {
     const names = state.items.filter((x) => state.selected.has(x.id)).map((x) => esc(x.name));
-    $('#confirmMsg').innerHTML = `次の ${names.length} 件を削除します。元に戻せません。<br><b>${names.join('、')}</b>`;
+    $('#confirmMsg').innerHTML = `次の${names.length}件を削除します。元に戻せません。<br><b>${names.join('、')}</b>`;
     $<HTMLDialogElement>('#confirm').showModal();
     $('#confirmNo').focus();
   }
