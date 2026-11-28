@@ -189,7 +189,7 @@ function groups(list) {
 function home() {
   const buy = items.filter((x) => x.status === 'buy');
   return `<div class="top">${brand()}<button class="pill" data-act="howto">使い方 ${howto ? '▲' : '▼'}</button></div>
-    ${howto ? `<ol class="howto">${HOWTO.map(([k, t]) => `<li>${ch(k, '', { w: 3.6 })}<span>${t}</span></li>`).join('')}</ol>` : ''}
+    ${howto ? `<ol class="howto" role="list">${HOWTO.map(([k, t]) => `<li>${ch(k, '', { w: 3.6 })}<span>${t}</span></li>`).join('')}</ol>` : ''}
     <h1>買うもの ${buy.length}件</h1>
     ${buy.length ? `<p class="hint">「買った」を押すと、品物がストックリストに入ります</p>${groups(buy).map(([k, xs]) => `
       <div class="shop">${k ? ch(STORE_ANIMALS[hash(k) % STORE_ANIMALS.length], '', { w: 4 }) : '<i></i>'}${k || 'お店の指定なし'}<small>${xs.length}件</small></div>
