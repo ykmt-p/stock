@@ -10,6 +10,8 @@ export default defineConfig(async () => {
         miniflare: {
           bindings: {
             ENVIRONMENT: 'test',
+            // 開発用の .dev.vars があっても、テストではローカル用の成り済ましを使わない
+            DEV_AUTH_EMAIL: '',
             ACCESS_TEAM_DOMAIN: 'https://test-team.cloudflareaccess.com',
             ACCESS_AUD: 'test-aud',
             TEST_MIGRATIONS: migrations,

@@ -16,15 +16,16 @@ setKeySetForTest(createLocalJWKSet({ keys: [jwk] }));
 
 export const makeToken = async (
   email: string,
-  opts: { aud?: string; iss?: string; expiresIn?: string | number; wrongKey?: boolean } = {},
-) =>
-  new SignJWT({ email })
+  opts: { aud?: string; iss?: string; expiresIn?: string | number | null; wrongKey?: boolean } = {},
+) => {
+  const jwt = new SignJWT({ email })
     .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
     .setIssuer(opts.iss ?? ISSUER)
     .setAudience(opts.aud ?? AUD)
-    .setIssuedAt()
-    .setExpirationTime(opts.expiresIn ?? '1h')
-    .sign(opts.wrongKey ? otherPair.privateKey : privateKey);
+    .setIssuedAt();
+  if (opts.expiresIn !== null) jwt.setExpirationTime(opts.expiresIn ?? '1h');
+  return jwt.sign(opts.wrongKey ? otherPair.privateKey : privateKey);
+};
 
 export const ALICE = 'alice@example.com';
 export const BOB = 'bob@example.com';

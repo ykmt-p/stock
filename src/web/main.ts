@@ -74,12 +74,55 @@ $('#toastBtn').addEventListener('click', () => {
   if (undo && inTime) undo();
 });
 
+// ---- 書き込みの順番 ----
+
+// 更新の要求は1本の列に並べて1つずつ送る。サーバに届く順と応答を画面に反映する順を
+// 操作した順にそろえ、応答の追い越しで古い状態が表示されるのを防ぐ。
+let writeQueue: Promise<void> = Promise.resolve();
+let writesInFlight = 0;
+let writeVersion = 0;
+let reloadWanted = false;
+let lastOpId = 0;
+
+const enqueueWrite = (task: () => Promise<void>) => {
+  writesInFlight++;
+  writeVersion++;
+  writeQueue = writeQueue
+    .then(task)
+    .catch((e) => console.error(e))
+    .finally(() => {
+      writesInFlight--;
+      writeVersion++;
+      if (writesInFlight === 0 && reloadWanted) {
+        reloadWanted = false;
+        void reload();
+      }
+    });
+};
+
+// 新しい操作を始めたら、前の操作の「元に戻す」は消す（取り消せるのは直前の1操作だけ）
+const startOp = () => {
+  if (toastUndo) hideToast();
+  return ++lastOpId;
+};
+
 // ---- 通信の結果の扱い ----
 
 const UNKNOWN_MESSAGE = '結果を確認できませんでした。最新の状態を読み直しました';
 
 const reload = async (): Promise<void> => {
+  // 書き込みの途中で読んだ一覧は古い可能性があるため、書き込みが終わってから読む
+  if (writesInFlight > 0) {
+    reloadWanted = true;
+    return;
+  }
+  const version = writeVersion;
   const r = await request<{ items: Item[] }>('GET', '/api/items');
+  if (writeVersion !== version) {
+    if (writesInFlight > 0) reloadWanted = true;
+    else void reload();
+    return;
+  }
   if (r.kind === 'ok') {
     state.items = r.data.items;
     sortItems();
@@ -131,29 +174,40 @@ const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: (
 
 // ---- 操作 ----
 
-const setStatus = async (id: number, to: Status, undoable: boolean) => {
+const setStatus = (id: number, to: Status, undoable: boolean) => {
   const item = findItem(id);
   if (!item || state.pending.has(id) || item.status === to) return;
+  const opId = startOp();
   const from = item.status;
   item.status = to;
   state.pending.add(id);
   render();
 
-  const r = await request<{ item: Item }>('PATCH', `/api/items/${id}`, { status: to });
-  state.pending.delete(id);
-  if (r.kind === 'ok') {
-    putItem(r.data.item);
-    render();
-    if (undoable) {
-      showToast(`「${r.data.item.name}」を${LABEL[to]}へ移しました`, { undo: () => void setStatus(id, from, false) });
-    } else {
-      showToast(`「${r.data.item.name}」を元に戻しました`);
-    }
-    return;
-  }
-  handleFailure(r, () => {
+  const revert = () => {
     const cur = findItem(id);
     if (cur) cur.status = from;
+  };
+  enqueueWrite(async () => {
+    if (state.phase !== 'ready') {
+      state.pending.delete(id);
+      revert();
+      render();
+      return;
+    }
+    const r = await request<{ item: Item }>('PATCH', `/api/items/${id}`, { status: to });
+    state.pending.delete(id);
+    if (r.kind === 'ok') {
+      putItem(r.data.item);
+      render();
+      if (opId !== lastOpId) return;
+      if (undoable) {
+        showToast(`「${r.data.item.name}」を${LABEL[to]}へ移しました`, { undo: () => setStatus(id, from, false) });
+      } else {
+        showToast(`「${r.data.item.name}」を元に戻しました`);
+      }
+      return;
+    }
+    handleFailure(r, revert);
   });
 };
 
@@ -169,48 +223,64 @@ const addItem = async (status: Status) => {
     return;
   }
 
-  const before = state.items.find((x) => toNameKey(x.name) === toNameKey(name));
+  const opId = startOp();
+  const sent = { name: state.draft.name, store: state.draft.store };
   state.adding = true;
   render();
-  const r = await request<{ item: Item; created: boolean }>('POST', '/api/items', { name, store, status });
-  state.adding = false;
 
-  if (r.kind === 'ok') {
-    const { item, created } = r.data;
-    putItem(item);
-    state.draft = { name: '', store: '' };
-    render();
-    $<HTMLInputElement>('#fName').focus();
-    if (created) showToast(`「${item.name}」を追加しました`);
-    else if (before?.status === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
-    else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
-    return;
-  }
-  if (r.kind === 'error' && r.code === 'invalid_input') {
-    state.addError = r.message;
-    render();
-    return;
-  }
-  handleFailure(r, () => {});
+  enqueueWrite(async () => {
+    const before = state.items.find((x) => toNameKey(x.name) === toNameKey(name));
+    const r = await request<{ item: Item; created: boolean }>('POST', '/api/items', { name, store, status });
+    state.adding = false;
+
+    if (r.kind === 'ok') {
+      const { item, created } = r.data;
+      putItem(item);
+      // 送信中に書き換えられた入力は、まだ保存していないので残す
+      const unchanged = state.draft.name === sent.name && state.draft.store === sent.store;
+      if (unchanged) state.draft = { name: '', store: '' };
+      render();
+      if (unchanged) document.querySelector<HTMLInputElement>('#fName')?.focus();
+      if (opId !== lastOpId) return;
+      if (created) showToast(`「${item.name}」を追加しました`);
+      else if (before?.status === status) showToast(`「${item.name}」は既に${LABEL[status]}にあります`);
+      else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
+      return;
+    }
+    if (r.kind === 'error' && r.code === 'invalid_input') {
+      state.addError = r.message;
+      render();
+      return;
+    }
+    handleFailure(r, () => {});
+  });
 };
 
-const deleteSelected = async () => {
+const deleteSelected = () => {
   const ids = [...state.selected];
-  if (!ids.length) return;
+  if (!ids.length || state.deleting) return;
+  const opId = startOp();
   state.deleting = true;
+  for (const id of ids) state.pending.add(id);
   render();
-  const r = await request<{ deleted: number }>('DELETE', '/api/items', { ids });
-  state.deleting = false;
-  if (r.kind === 'ok') {
-    state.items = state.items.filter((x) => !state.selected.has(x.id));
-    state.selected.clear();
-    render();
-    $('#screen').focus();
-    showToast(`${r.data.deleted} 件を削除しました`);
-    return;
-  }
-  if (r.kind === 'error' && r.code === 'not_found') state.selected.clear();
-  handleFailure(r, () => {});
+
+  enqueueWrite(async () => {
+    const r = await request<{ deleted: number }>('DELETE', '/api/items', { ids });
+    state.deleting = false;
+    for (const id of ids) state.pending.delete(id);
+    const sent = new Set(ids);
+    if (r.kind === 'ok') {
+      // 送信中に選択が変わっても、画面から消すのは実際に削除を頼んだ品物だけ
+      state.items = state.items.filter((x) => !sent.has(x.id));
+      for (const id of ids) state.selected.delete(id);
+      render();
+      if (state.view === 'all') $('#screen').focus();
+      if (opId === lastOpId) showToast(`${r.data.deleted} 件を削除しました`);
+      return;
+    }
+    if (r.kind === 'error' && r.code === 'not_found') for (const id of ids) state.selected.delete(id);
+    handleFailure(r, () => {});
+  });
 };
 
 // ---- 画面 ----
@@ -360,7 +430,7 @@ screen.addEventListener('click', (e) => {
   if (move) {
     const id = Number(move.dataset.move);
     const item = findItem(id);
-    if (item) void setStatus(id, item.status === 'buy' ? 'stock' : 'buy', true);
+    if (item) setStatus(id, item.status === 'buy' ? 'stock' : 'buy', true);
     return;
   }
   const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
@@ -417,7 +487,7 @@ const dialog = $<HTMLDialogElement>('#confirm');
 $('#confirmNo').addEventListener('click', () => dialog.close());
 $('#confirmYes').addEventListener('click', () => {
   dialog.close();
-  void deleteSelected();
+  deleteSelected();
 });
 // ブラウザ自身が閉じた後にフォーカスを戻す処理と競合しないよう、その後で戻す
 dialog.addEventListener('close', () => {

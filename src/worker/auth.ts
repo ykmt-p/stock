@@ -45,6 +45,8 @@ const resolveEmail = async (req: Request, env: Env): Promise<string> => {
       issuer: teamDomain,
       audience: env.ACCESS_AUD,
       algorithms: ['RS256'],
+      // jose は exp が有る場合しか期限を検査しないため、無いトークンを拒否するよう明示する
+      requiredClaims: ['exp'],
     });
     if (typeof payload.email !== 'string' || !payload.email) throw new Error('email claim missing');
     return payload.email;

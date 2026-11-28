@@ -14,8 +14,9 @@ describe('認証', () => {
     expect(r.json.error.code).toBe('unauthenticated');
   });
 
-  it('署名が違う・aud が違う・発行元が違う・期限切れは 401', async () => {
+  it('署名が違う・aud が違う・発行元が違う・期限切れ・期限なしは 401', async () => {
     const tokens = [
+      await makeToken(ALICE, { expiresIn: null }),
       await makeToken(ALICE, { wrongKey: true }),
       await makeToken(ALICE, { aud: 'other-aud' }),
       await makeToken(ALICE, { iss: 'https://evil.cloudflareaccess.com' }),

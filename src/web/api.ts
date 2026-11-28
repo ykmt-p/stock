@@ -13,14 +13,23 @@ const TIMEOUT_MS = 10_000;
 
 export const request = async <T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> => {
   const ctrl = new AbortController();
+  // 本文の受信が途中で止まる場合にも効くよう、本文を読み終えるまでタイマーを解除しない
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    return await send<T>(method, path, body, ctrl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const send = async <T>(method: string, path: string, body: unknown, signal: AbortSignal): Promise<ApiResult<T>> => {
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       credentials: 'same-origin',
       redirect: 'manual',
-      signal: ctrl.signal,
+      signal,
       headers: {
         // Access はこのヘッダーが付いた要求のセッション切れに、ログイン画面への転送ではなく 401 を返す
         'X-Requested-With': 'XMLHttpRequest',
@@ -30,8 +39,6 @@ export const request = async <T>(method: string, path: string, body?: unknown): 
     });
   } catch {
     return { kind: 'unknown' };
-  } finally {
-    clearTimeout(timer);
   }
 
   // 本文を JSON として読む前に分類する。Access が手前で返す応答は JSON ではないため
