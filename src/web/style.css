@@ -151,7 +151,8 @@ ul.items li:last-child { border-bottom: none; }
 }
 .toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 .toast.error { background: var(--red); }
-.toast button { margin-left: auto; background: none; border: 1px solid #fff8; color: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.toast button { margin-left: auto; background: none; border: 1px solid #fff8; color: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; white-space: nowrap; flex: none; }
+#toastMsg { min-width: 0; overflow-wrap: anywhere; }
 .toast button[hidden] { display: none; }
 .toast-art { flex: none; display: flex; }
 .toast-art:empty { display: none; }
