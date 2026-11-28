@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タブのアイコン案</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8;
+    --blue:rgb(202,226,227); --blue-d:#4f8f95; --pink:rgb(247,206,208); --pink-d:#d9707f;
+    --orange:#f8c457; --orange-d:#c98a12; --accent:#8a6d3b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:20px}
+  .switch{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:24px;gap:4px;flex-wrap:wrap}
+  .switch button{font:inherit;border:none;background:none;border-radius:999px;padding:6px 16px;cursor:pointer;color:var(--sub)}
+  .switch button[aria-pressed="true"]{background:var(--band);color:var(--text);font-weight:700}
+  h2{font-size:18px;margin:28px 0 10px}
+  .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px}
+  .card h3{font-size:15px;display:flex;gap:8px;align-items:baseline}
+  .card h3 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .card p{font-size:12px;color:var(--sub);margin:2px 0 10px;min-height:2.4em}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:#fffdf9;border:1px solid var(--line);border-radius:12px;padding:8px 0 6px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);cursor:pointer;border:none;background:none;font-family:inherit}
+  .tab svg{width:26px;height:26px}
+  .tab[aria-current="page"]{color:var(--text);font-weight:700}
+  .tab .id{font-size:10px;color:#b3a58e;font-weight:400}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media (max-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .cell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 6px 8px;text-align:center}
+  .cell svg{width:44px;height:44px}
+  .cell .id{display:block;font-size:12px;font-weight:700;margin-top:4px}
+  .cell .nm{display:block;font-size:11px;color:var(--sub)}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:24px}
+  .note li{margin-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>画面下のタブのアイコン案</h1>
+  <p class="lead">4つのタブ（ホーム・買い物・ストック・一覧表）それぞれに10案です。案の番号は、ホーム＝H、買い物＝B、ストック＝S、一覧表＝L に1〜10を付けています。同じ番号どうしはそろいの雰囲気で作ってあるので、番号をそろえて選ぶとまとまりが出ます。タブ別に好きな番号を組み合わせることもできます。各カードのタブを押すと、選んでいるときの見え方に切り替わります。</p>
+
+  <div class="switch" role="group" aria-label="表示の切り替え">
+    <button type="button" data-mode="sets" aria-pressed="true">そろいの組で見る</button>
+    <button type="button" data-mode="tabs" aria-pressed="false">タブ別に見る</button>
+  </div>
+
+  <section id="setsView">
+    <div class="sets" id="sets"></div>
+  </section>
+  <section id="tabsView" hidden></section>
+
+  <div class="note">
+    <b>選び方のヒント</b>
+    <ul>
+      <li>今のアプリの雰囲気（丸ゴシック・生成り色・イラスト）に近いのは、2（太め・丸み）、5（ねこ）、9（色付きの角丸）、10（2色）です</li>
+      <li>5（ねこ）は、元のアプリのストックリストのイラスト（箱に入ったねこ）に合わせています</li>
+      <li>小さく表示されるので、線の細い 1・4 は、スマホでは少し見えにくいことがあります</li>
+      <li>決まったら「H◯・B◯・S◯・L◯」のように番号で教えてください</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// 各アイコンは 24×24 の座標で描く。stroke 系は currentColor の線、fill 系は塗り。
+const S = (inner, opt = {}) => {
+  const w = opt.w ?? 1.8;
+  const fill = opt.fill ? 'currentColor' : 'none';
+  const stroke = opt.fill ? 'none' : 'currentColor';
+  return `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+};
+const dot = (cx, cy, r = 0.9) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" stroke="none"/>`;
+
+// 角丸・丸の背景に、白抜きの形を重ねる組（8・9）で使う
+const badge = (shape, inner, bg, fg) => `<svg viewBox="0 0 24 24" aria-hidden="true">${shape === 'circle'
+  ? `<circle cx="12" cy="12" r="11.5" fill="${bg}"/>`
+  : `<rect x=".5" y=".5" width="23" height="23" rx="6.5" fill="${bg}"/>`}
+  <g transform="translate(4.2 4.2) scale(.65)" fill="none" stroke="${fg}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+
+const base = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>',
+  buy: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>',
+  stock: '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/>' + dot(4.5, 6, 1.2) + dot(4.5, 12, 1.2) + dot(4.5, 18, 1.2),
+};
+
+const sets = [
+  { name: '線・細め', desc: 'いちばんシンプル。家・カート・箱・リストの定番の形', icons: {
+    home: S(base.home, { w: 1.6 }), buy: S(base.buy, { w: 1.6 }), stock: S(base.stock, { w: 1.6 }), list: S(base.list, { w: 1.6 }) } },
+
+  { name: '線・太め・丸み', desc: '丸ゴシックに合う太い線。かごと開いた箱でやわらかく', icons: {
+    home: S('<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v8.5A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V10"/><path d="M10 20v-4.5a2 2 0 0 1 4 0V20"/>', { w: 2.4 }),
+    buy: S('<path d="M4 9.5h16l-1.6 9.1a2 2 0 0 1-2 1.6H7.6a2 2 0 0 1-2-1.6z"/><path d="M8.5 9.5 11 4.5M15.5 9.5 13 4.5"/><path d="M9.5 13.5v3M14.5 13.5v3"/>', { w: 2.4 }),
+    stock: S('<path d="M4 10.5h16v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M4 10.5 6 5.5h12l2 5"/><path d="M10 14.5h4"/>', { w: 2.4 }),
+    list: S('<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 3.5h5v3h-5zM9 11h6M9 15h6"/>', { w: 2.4 }) } },
+
+  { name: '塗り', desc: '面で見せるので小さくても分かりやすい。選んでいるタブがはっきりする', icons: {
+    home: S('<path d="M12 3 2.5 10.6H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9.4h2.5z"/>', { fill: true }),
+    buy: S('<path d="M1.5 3.2h3.4l.6 3H21l-2.2 8.6a1.5 1.5 0 0 1-1.4 1.2H8.4a1.5 1.5 0 0 1-1.5-1.2z"/><circle cx="9" cy="20" r="1.8"/><circle cx="17" cy="20" r="1.8"/>', { fill: true }),
+    stock: S('<path d="M12 2.5 3 6.5l9 4 9-4z"/><path d="M2.5 8.2v9.2l8.7 3.9v-9.3zM21.5 8.2l-8.7 3.8v9.3l8.7-3.9z"/>', { fill: true }),
+    list: S('<rect x="3" y="4" width="4" height="4" rx="1.2"/><rect x="3" y="10" width="4" height="4" rx="1.2"/><rect x="3" y="16" width="4" height="4" rx="1.2"/><rect x="9" y="5" width="12" height="2.2" rx="1.1"/><rect x="9" y="11" width="12" height="2.2" rx="1.1"/><rect x="9" y="17" width="12" height="2.2" rx="1.1"/>', { fill: true }) } },
+
+  { name: '手描き風', desc: '少しゆらいだ線で、メモ帳らしい手書きの雰囲気。一覧表はチェック付き', icons: {
+    home: S('<path d="M3.2 11.4C6 9 9 6.6 12.1 4.1c3 2.4 5.8 4.8 8.8 7.1"/><path d="M5.3 10.2c-.1 3.1 0 6.2.1 9.4 4.4.2 8.8.1 13.2 0 .2-3.1.1-6.3 0-9.5"/><path d="M10 19.5c0-1.9-.1-3.7.1-5.4 1.3-.1 2.6-.1 3.9 0 .1 1.8 0 3.6 0 5.4"/>'),
+    buy: S('<path d="M2.3 3.6c1 0 2-.1 3 .1.8 3.7 1.6 7.5 2.3 11.2 3.7.1 7.4 0 11 0 .7-2.7 1.4-5.3 2-8-5-.2-9.9-.1-14.8 0"/><path d="M9.2 18.4a1.4 1.4 0 1 0 .1 2.8 1.4 1.4 0 0 0-.1-2.8zM17 18.1a1.5 1.5 0 1 0 .1 3 1.5 1.5 0 0 0-.1-3z"/>'),
+    stock: S('<path d="M3.4 8.1c2.9-1.4 5.8-2.7 8.7-3.9 3 1.2 5.9 2.6 8.7 4 .1 3 .1 6 0 9-2.9 1.4-5.8 2.7-8.7 3.9-3-1.2-5.8-2.6-8.7-4-.1-3-.1-6 0-9z"/><path d="M3.6 8.3c2.8 1.3 5.6 2.5 8.4 3.8 3-1.3 5.8-2.6 8.6-3.9M12 12.2c.1 3 0 5.9 0 8.8"/>'),
+    list: S('<path d="M8.3 6.2c4.2-.2 8.4-.1 12.5 0M8.1 12.1c4.3.1 8.6 0 12.8 0M8.4 18c4.1-.1 8.2 0 12.3.1"/><path d="M3.3 5.5l1.1 1.4 1.9-2.3M3.3 11.5l1.1 1.4 1.9-2.3M3.3 17.5l1.1 1.4 1.9-2.3"/>') } },
+
+  { name: 'ねこ', desc: '元のアプリのイラスト（箱に入ったねこ）に合わせた、ねこの顔と足あと入り', icons: {
+    home: S('<path d="M4.5 20V10.5L7 8V4l3 2.5h4L17 4v4l2.5 2.5V20z"/>' + dot(9.8, 12.5) + dot(14.2, 12.5) + '<path d="M11 15.2q1 .9 2 0"/>', { w: 1.9 }),
+    buy: S('<path d="M6.5 12.5V3.8l3.2 2.6h4.6l3.2-2.6v8.7"/><path d="M3 12.5h18l-1.8 7.8H4.8z"/><path d="M8 16.3h8"/>' + dot(9.9, 9.4, 1) + dot(14.1, 9.4, 1), { w: 1.9 }),
+    stock: S('<path d="M6.5 12V3.5l3.2 2.6h4.6l3.2-2.6V12"/><path d="M3 12h18v8.5H3z"/><path d="M3 12 1.8 9.5M21 12l1.2-2.5"/>' + dot(9.9, 9, 1) + dot(14.1, 9, 1), { w: 1.9 }),
+    list: S('<path d="M11 6h10M11 12h10M11 18h10"/>' + dot(5.5, 13.6, 2) + dot(3.3, 10.6, .9) + dot(5.5, 9.6, .9) + dot(7.7, 10.6, .9), { w: 1.9 }) } },
+
+  { name: '暮らしの道具', desc: 'ホームはドア、買い物は紙袋、ストックは棚、一覧表はノート', icons: {
+    home: S('<rect x="6" y="3" width="12" height="17" rx="1.2"/><path d="M3 20.5h18"/>' + dot(15, 12, 1.1)),
+    buy: S('<path d="M5 8h14l-1.1 12.2a1 1 0 0 1-1 .8H7.1a1 1 0 0 1-1-.8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>'),
+    stock: S('<path d="M4 3v18M20 3v18M4 9.5h16M4 15.5h16"/><path d="M7 9.5V6.5h3v3M12 9.5V7h2.5v2.5M7.5 15.5v-3.5h4v3.5M14 21v-3h3v3"/>'),
+    list: S('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3"/>') } },
+
+  { name: '食卓', desc: '台所や食材をモチーフに。ホームは煙突とハート、ストックは保存びん', icons: {
+    home: S('<path d="M3 11l9-7 9 7"/><path d="M16 6.5V4h2v4"/><path d="M5 9.8V20h14V9.8"/><path d="M12 17.5s-3-1.8-3-3.7a1.5 1.5 0 0 1 3-.4 1.5 1.5 0 0 1 3 .4c0 1.9-3 3.7-3 3.7z"/>'),
+    buy: S('<path d="M3 11h18l-2 9H5z"/><path d="M8.5 11 10.5 4M14 11l3-6.5"/><path d="M16.2 4.6 17.5 3M17 5.2l2-.4"/>'),
+    stock: S('<path d="M8 3h8v3H8z"/><path d="M7 6h10a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1z"/><path d="M6 11h12"/>'),
+    list: S('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M7.5 8.2 9 9.7l2.5-3M13.5 8.5h3M7.5 14.2 9 15.7l2.5-3M13.5 14.5h3"/>') } },
+
+  { name: '丸い台紙', desc: '生成り色の丸の上にアイコン。ボタンらしく押しやすい見た目', icons: {
+    home: badge('circle', base.home, '#ebe4c9', '#443322'),
+    buy: badge('circle', base.buy, '#ebe4c9', '#443322'),
+    stock: badge('circle', base.stock, '#ebe4c9', '#443322'),
+    list: badge('circle', base.list.replaceAll('fill="currentColor"', 'fill="#443322"'), '#ebe4c9', '#443322') } },
+
+  { name: '色付きの角丸', desc: 'アプリのアイコンのような角丸。ホームのカードと同じ色（買い物＝水色、ストック＝ピンク）', icons: {
+    home: badge('square', base.home, '#ebe4c9', '#6b5536'),
+    buy: badge('square', base.buy, 'rgb(202,226,227)', '#3f7a80'),
+    stock: badge('square', base.stock, 'rgb(247,206,208)', '#b4505f'),
+    list: badge('square', base.list.replaceAll('fill="currentColor"', 'fill="#8a5a00"'), '#f8c457', '#8a5a00') } },
+
+  { name: '2色', desc: '茶色の線に、アプリの色を少しだけ差す。一部だけ色が付くので楽しい印象', icons: {
+    home: S('<path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/><path d="M3 11 12 4l9 7" stroke="#f0a43a" stroke-width="2.4"/>', { w: 1.9 }),
+    buy: S('<path d="M6.2 7h14.3l-2.1 8h-11z" fill="rgb(202,226,227)" stroke="none"/>' + base.buy, { w: 1.9 }),
+    stock: S('<path d="M3 8l9 4 9-4-9-4z" fill="rgb(247,206,208)" stroke="none"/>' + base.stock, { w: 1.9 }),
+    list: S('<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.8" fill="#f8c457" stroke="none"/><circle cx="4.5" cy="12" r="1.8" fill="#f8c457" stroke="none"/><circle cx="4.5" cy="18" r="1.8" fill="#f8c457" stroke="none"/>', { w: 1.9 }) } },
+];
+
+const TABS = [
+  { key: 'home', label: 'ホーム', p: 'H' },
+  { key: 'buy', label: '買い物', p: 'B' },
+  { key: 'stock', label: 'ストック', p: 'S' },
+  { key: 'list', label: '一覧表', p: 'L' },
+];
+
+document.getElementById('sets').innerHTML = sets.map((s, i) => `
+  <div class="card">
+    <h3><span class="no">${i + 1}</span>${s.name}</h3>
+    <p>${s.desc}</p>
+    <div class="tabbar" role="group" aria-label="${s.name}のタブ">
+      ${TABS.map((t, j) => `<button type="button" class="tab" ${j === 1 ? 'aria-current="page"' : ''}>${s.icons[t.key]}${t.label}<span class="id">${t.p}${i + 1}</span></button>`).join('')}
+    </div>
+  </div>`).join('');
+
+document.getElementById('tabsView').innerHTML = TABS.map((t) => `
+  <h2>${t.label}（${t.p}1〜${t.p}10）</h2>
+  <div class="grid">${sets.map((s, i) => `<div class="cell">${s.icons[t.key]}<span class="id">${t.p}${i + 1}</span><span class="nm">${s.name}</span></div>`).join('')}</div>`).join('');
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab');
+  if (tab) {
+    tab.parentElement.querySelectorAll('.tab').forEach((b) => b.removeAttribute('aria-current'));
+    tab.setAttribute('aria-current', 'page');
+  }
+  const sw = e.target.closest('[data-mode]');
+  if (sw) {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === sw)));
+    document.getElementById('setsView').hidden = sw.dataset.mode !== 'sets';
+    document.getElementById('tabsView').hidden = sw.dataset.mode !== 'tabs';
+  }
+});
+</script>
+</body>
+</html>
