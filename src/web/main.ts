@@ -1,4 +1,5 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
+import { matchesQuery } from '../shared/search';
 import { request, type ApiResult } from './api';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
@@ -25,6 +26,9 @@ const state = {
   selected: new Set<number>(),
   howtoOpen: false,
   stale: false,
+  allQuery: '',
+  // 「入力に戻す」で別の画面へ移ったとき、移った先の入力欄に入れる内容
+  restoreOnArrive: null as { name: string; store: string } | null,
 };
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -46,35 +50,61 @@ const putItem = (item: Item) => {
 // ---- 通知 ----
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-let toastUndo: (() => void) | null = null;
+let toastAction: (() => void) | null = null;
+let toastIsUndo = false;
 let toastDeadline = 0;
 
 const hideToast = () => {
   clearTimeout(toastTimer);
-  toastUndo = null;
+  toastAction = null;
+  toastIsUndo = false;
   $('#toast').classList.remove('show');
   $('#toastBtn').tabIndex = -1;
 };
 
-const showToast = (message: string, opts: { undo?: () => void; error?: boolean } = {}) => {
+const showToast = (
+  message: string,
+  opts: { undo?: () => void; action?: { label: string; run: () => void }; error?: boolean } = {},
+) => {
   clearTimeout(toastTimer);
   $('#toastMsg').textContent = message;
   $('#toast').classList.toggle('error', !!opts.error);
   const btn = $<HTMLButtonElement>('#toastBtn');
-  btn.hidden = !opts.undo;
-  btn.tabIndex = opts.undo ? 0 : -1;
-  toastUndo = opts.undo ?? null;
+  const run = opts.undo ?? opts.action?.run ?? null;
+  btn.textContent = opts.undo ? '元に戻す' : (opts.action?.label ?? '');
+  btn.hidden = !run;
+  btn.tabIndex = run ? 0 : -1;
+  toastAction = run;
+  toastIsUndo = !!opts.undo;
   toastDeadline = Date.now() + UNDO_MS;
   $('#toast').classList.add('show');
   toastTimer = setTimeout(hideToast, UNDO_MS);
 };
 
 $('#toastBtn').addEventListener('click', () => {
-  const undo = toastUndo;
+  const action = toastAction;
   const inTime = Date.now() <= toastDeadline;
   hideToast();
-  if (undo && inTime) undo();
+  if (action && inTime) action();
 });
+
+// ---- 読み上げ ----
+
+let lastAnnounced = '';
+// 件数は常設の通知領域の文言を書き換えて伝える（領域を作り直すと読み上げられないことがあるため）
+const announce = () => {
+  let msg = '';
+  const q = state.view === 'all' ? state.allQuery : state.draft.name;
+  const pool = state.view === 'all' ? state.items : state.items.filter((x) => x.status === state.view);
+  if (state.phase === 'ready' && state.view !== 'home') {
+    if (q.trim()) msg = `${pool.length} 件中 ${pool.filter((x) => matchesQuery(x, q)).length} 件`;
+    else if (lastAnnounced) msg = `絞り込みを解除しました。全 ${pool.length} 件`;
+  }
+  if (msg !== lastAnnounced) {
+    $('#sr').textContent = msg;
+    lastAnnounced = msg;
+  }
+};
 
 // ---- 書き込みの順番 ----
 
@@ -108,7 +138,7 @@ const enqueueWrite = (task: () => Promise<void>) => {
 
 // 新しい操作を始めたら、前の操作の「元に戻す」は消す（取り消せるのは直前の1操作だけ）
 const startOp = () => {
-  if (toastUndo) hideToast();
+  if (toastIsUndo) hideToast();
   return ++lastOpId;
 };
 
@@ -183,14 +213,24 @@ const handleFailure = (r: Exclude<ApiResult<unknown>, { kind: 'ok' }>, revert: (
 
 // ---- 操作 ----
 
+const nextFocusKey = (id: number): string => {
+  const btns = [...document.querySelectorAll<HTMLElement>('[data-move]')];
+  const i = btns.findIndex((b) => b.dataset.move === String(id));
+  const next = btns[i + 1] ?? btns[i - 1];
+  return next ? `move-${next.dataset.move}` : 'fName';
+};
+
 const setStatus = (id: number, to: Status, undoable: boolean) => {
   const item = findItem(id);
   if (!item || isBusy(item) || item.status === to) return;
   const opId = startOp();
   const from = item.status;
+  // 絞り込んだリストから行が消えるので、フォーカスを次の行（無ければ前の行、それも無ければ品名の欄）へ移す
+  const focusNext = (document.activeElement as HTMLElement | null)?.dataset?.move === String(id) ? nextFocusKey(id) : null;
   item.status = to;
   state.pending.add(id);
   render();
+  if (focusNext) document.querySelector<HTMLElement>(`[data-focus="${focusNext}"]`)?.focus();
 
   const revert = () => {
     const cur = findItem(id);
@@ -241,6 +281,7 @@ const addItem = async (status: Status) => {
   }
   const opId = startOp();
   const sent = { name: state.draft.name, store: state.draft.store };
+  const sentStore = state.draft.store;
   const beforeStatus = before?.status;
   state.adding = true;
   state.pendingKeys.add(key);
@@ -267,12 +308,44 @@ const addItem = async (status: Status) => {
       else showToast(`「${item.name}」は登録済みのため、${LABEL[status]}へ移しました`);
       return;
     }
-    if (r.kind === 'error' && r.code === 'invalid_input') {
+    if (r.kind === 'error' && r.code === 'invalid_input' && state.view === status) {
       state.addError = r.message;
       render();
       return;
     }
+    if (r.kind === 'error' && r.code !== 'not_member') {
+      restoreAfterAddFailure(status, sent, sentStore, r.message);
+      return;
+    }
     handleFailure(r, () => {});
+  });
+};
+
+// 保存されなかったことが確実なときの入力の戻し方。利用者が新しく入力した内容は勝手に上書きしない
+const restoreAfterAddFailure = (status: Status, sent: { name: string; store: string }, sentStore: string, message: string) => {
+  const unchanged = state.draft.name === sent.name && state.draft.store === sent.store;
+  if (state.view === status && (unchanged || (!state.draft.name.trim() && state.draft.store === sentStore))) {
+    state.draft = { ...sent };
+    render();
+    showToast(message, { error: true });
+    return;
+  }
+  render();
+  showToast(`「${sent.name.trim()}」を追加できませんでした`, {
+    error: true,
+    action: {
+      label: '入力に戻す',
+      run: () => {
+        if (state.view === status) {
+          state.draft = { ...sent };
+          render();
+          document.querySelector<HTMLInputElement>('#fName')?.focus();
+        } else {
+          state.restoreOnArrive = { ...sent };
+          location.hash = status;
+        }
+      },
+    },
   });
 };
 
@@ -298,7 +371,7 @@ const deleteSelected = () => {
       state.items = state.items.filter((x) => !sent.has(x.id));
       for (const id of ids) state.selected.delete(id);
       render();
-      if (state.view === 'all') $('#screen').focus();
+      if (state.view === 'all') (document.querySelector<HTMLElement>('#fSearch') ?? $('#screen')).focus();
       if (opId === lastOpId) showToast(`${r.data.deleted} 件を削除しました`);
       return;
     }
@@ -344,55 +417,96 @@ const homeView = () => {
     <p class="foot">${state.me ? `${esc(state.me.householdName)}・${esc(state.me.displayName)} さん<br>` : ''}イラスト: <a href="https://www.shigureni.com/" target="_blank" rel="noopener">しぐれに</a></p>`;
 };
 
-const listView = (status: Status) => {
-  const list = state.items.filter((x) => x.status === status);
-  const other = status === 'buy' ? 'ストック' : 'お買い物リスト';
-  const canAdd = !!state.draft.name.trim() && !state.adding;
-  return `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
-    ${staleBanner()}
-    <form class="add" id="addForm" novalidate>
-      <div class="row">
-        <label for="fName">品名</label>
-        <input class="name" id="fName" data-focus="fName" placeholder="品名（例: 牛乳）" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.name)}" aria-describedby="fErr">
-        <label for="fStore">お店（任意）</label>
-        <input class="store" id="fStore" data-focus="fStore" placeholder="お店" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.store)}">
-        <button id="fBtn" data-focus="fBtn" ${canAdd ? '' : 'disabled'}>${state.adding ? '追加中…' : '追加'}</button>
-      </div>
-      <div class="err" id="fErr" aria-live="polite">${esc(state.addError)}</div>
-    </form>
-    ${
-      list.length
-        ? `<p class="hint">タップすると「${ACTION[status]}」として${other}へ移ります</p>
-      <ul class="items">${list
-        .map(
-          (x) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
+const rowButton = (x: Item, status: Status) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
             ${isBusy(x) ? 'disabled aria-busy="true"' : ''}
             aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を${ACTION[status]}にする">
-            ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`,
-        )
-        .join('')}</ul>`
-        : `<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>${LABEL[status]}は空です</p></div>`
-    }`;
+            ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
+
+// 入力のたびに描き直すのはこの部分だけ。入力欄は描き直さない
+const listArea = (status: Status) => {
+  const all = state.items.filter((x) => x.status === status);
+  const q = state.draft.name.trim();
+  if (!all.length && !q) {
+    return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>${LABEL[status]}は空です</p></div>`;
+  }
+  const list = q ? all.filter((x) => matchesQuery(x, q)) : all;
+  const otherName = status === 'buy' ? 'ストック' : 'お買い物リスト';
+  let head = q
+    ? `<p class="count">${all.length} 件中 ${list.length} 件</p>`
+    : `<p class="hint">タップすると「${ACTION[status]}」として${otherName}へ移ります</p>`;
+  if (q && !list.length) {
+    const same = state.items.find((x) => x.status !== status && toNameKey(x.name) === toNameKey(q));
+    head += same
+      ? isBusy(same)
+        ? `<p class="none">「${esc(same.name)}」は処理中です。少し待ってからお試しください</p>`
+        : `<p class="none">「${esc(same.name)}」は${LABEL[same.status]}にあります。追加すると${LABEL[status]}へ移ります</p>`
+      : `<p class="none">「${esc(q)}」はまだありません。追加ボタンで追加できます</p>`;
+  }
+  return `${staleBanner()}${head}${list.length ? `<ul class="items">${list.map((x) => rowButton(x, status)).join('')}</ul>` : ''}`;
 };
 
-const allView = () => {
+const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
+    <form class="add" id="addForm" novalidate>
+      <div class="row">
+        <label for="fName">品名（入力するとリストを絞り込みます）</label>
+        <input class="name" id="fName" data-focus="fName" placeholder="品名で探す・追加" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.name)}" aria-describedby="fErr">
+        <label for="fStore">お店（任意）</label>
+        <input class="store" id="fStore" data-focus="fStore" placeholder="お店" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.store)}">
+        <button id="fBtn" data-focus="fBtn">追加</button>
+      </div>
+      <div class="err" id="fErr" aria-live="polite"></div>
+    </form>
+    <div id="listArea"></div>`;
+
+const allArea = () => {
+  if (!state.items.length) {
+    return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>まだ何も登録されていません</p></div>`;
+  }
+  const q = state.allQuery.trim();
+  const list = q ? state.items.filter((x) => matchesQuery(x, q)) : state.items;
+  const shown = new Set(list.map((x) => x.id));
   const n = state.selected.size;
-  return `${crumb('一覧表')}<h1>一覧表</h1>
-    ${staleBanner()}
+  const hidden = [...state.selected].filter((id) => !shown.has(id)).length;
+  return `${staleBanner()}
+    ${q ? `<p class="count">${state.items.length} 件中 ${list.length} 件</p>` : ''}
     ${
-      state.items.length
-        ? `<ul class="items">${state.items
+      list.length
+        ? `<ul class="items">${list
             .map(
               (x) => `<li><label class="rowbtn">
           <input type="checkbox" data-sel="${x.id}" data-focus="sel-${x.id}" ${state.selected.has(x.id) ? 'checked' : ''}>
           ${nameAndStore(x)}
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
             )
-            .join('')}</ul>
-        <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ ${n} 件を削除`}</button>
-        ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは ${LIMITS.deleteMax} 件までです</p>` : ''}`
-        : `<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>まだ何も登録されていません</p></div>`
-    }`;
+            .join('')}</ul>`
+        : `<p class="none">一致する品物はありません</p>`
+    }
+    <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ ${n} 件を削除`}</button>
+    ${hidden ? `<p class="limit">絞り込みで見えていない ${hidden} 件を含みます</p>` : ''}
+    ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは ${LIMITS.deleteMax} 件までです</p>` : ''}`;
+};
+
+const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
+    <div class="add search-box">
+      <label for="fSearch">品名・お店で探す</label>
+      <input class="search" id="fSearch" data-focus="fSearch" type="search" placeholder="品名・お店で探す" autocomplete="off" enterkeyhint="search" value="${esc(state.allQuery)}">
+    </div>
+    <div id="allArea"></div>`;
+
+// 入力欄の値と状態がずれたとき（追加の成功・失敗で書き換えたとき）だけ値を入れ直す
+const syncForm = () => {
+  const n = document.querySelector<HTMLInputElement>('#fName');
+  if (n) {
+    const st = $<HTMLInputElement>('#fStore');
+    if (n.value !== state.draft.name) n.value = state.draft.name;
+    if (st.value !== state.draft.store) st.value = state.draft.store;
+    const b = $<HTMLButtonElement>('#fBtn');
+    b.disabled = !state.draft.name.trim() || state.adding;
+    b.textContent = state.adding ? '追加中…' : '追加';
+    $('#fErr').textContent = state.addError;
+  }
+  const f = document.querySelector<HTMLInputElement>('#fSearch');
+  if (f && f.value !== state.allQuery) f.value = state.allQuery;
 };
 
 const noticeView = (title: string, body: string, button?: { action: string; label: string }) =>
@@ -411,7 +525,8 @@ const captureFocus = () => {
 const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   if (!f) return;
   const el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
-  if (!el) return;
+  // 同じ要素が残っているなら触らない（変換中の入力でカーソルを動かすと変換が途切れるため）
+  if (!el || el === document.activeElement) return;
   if ((el as HTMLButtonElement).disabled) return;
   el.focus({ preventScroll: true });
   if (el instanceof HTMLInputElement && f.start !== null) el.setSelectionRange(f.start, f.end);
@@ -434,14 +549,22 @@ function render() {
   else if (state.phase === 'loadFailed')
     screen.innerHTML = noticeView('読み込めませんでした', '通信を確認して、もう一度お試しください。', { action: 'reload', label: '読み直す' });
   else if (state.view === 'home') screen.innerHTML = homeView();
-  else if (state.view === 'all') screen.innerHTML = allView();
-  else screen.innerHTML = listView(state.view);
+  else {
+    // 同じ画面のままなら入力欄の要素は残す（変換中の入力やカーソル位置を保つため）
+    const shell = `${state.phase}:${state.view}`;
+    if (screen.dataset.shell !== shell) screen.innerHTML = state.view === 'all' ? allView() : listView(state.view);
+    if (state.view === 'all') $('#allArea').innerHTML = allArea();
+    else $('#listArea').innerHTML = listArea(state.view);
+    syncForm();
+  }
+  screen.dataset.shell = ready && state.view !== 'home' ? `${state.phase}:${state.view}` : '';
 
   document.querySelectorAll<HTMLAnchorElement>('#tabbar a').forEach((a) => {
     if (a.dataset.view === state.view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   restoreFocus(focus);
+  announce();
 }
 
 // ---- イベント ----
@@ -478,10 +601,12 @@ screen.addEventListener('input', (e) => {
   if (t.id === 'fName') {
     state.draft.name = t.value;
     state.addError = '';
-    $('#fErr').textContent = '';
-    $<HTMLButtonElement>('#fBtn').disabled = !t.value.trim() || state.adding;
+    render();
   } else if (t.id === 'fStore') {
     state.draft.store = t.value;
+  } else if (t.id === 'fSearch') {
+    state.allQuery = t.value;
+    render();
   }
 });
 
@@ -507,6 +632,11 @@ screen.addEventListener('change', (e) => {
   render();
 });
 
+// 一覧表の検索欄で Enter を押しても何もしない（フォームではないが、念のため送信を防ぐ）
+screen.addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement).id === 'fSearch' && e.key === 'Enter') e.preventDefault();
+});
+
 const dialog = $<HTMLDialogElement>('#confirm');
 $('#confirmNo').addEventListener('click', () => dialog.close());
 $('#confirmYes').addEventListener('click', () => {
@@ -525,6 +655,14 @@ window.addEventListener('hashchange', () => {
   state.view = viewFromHash();
   state.selected.clear();
   state.addError = '';
+  state.draft.name = '';
+  state.allQuery = '';
+  if (state.restoreOnArrive) {
+    state.draft = state.restoreOnArrive;
+    state.restoreOnArrive = null;
+  }
+  lastAnnounced = '';
+  $('#sr').textContent = '';
   render();
   window.scrollTo(0, 0);
   screen.focus({ preventScroll: true });

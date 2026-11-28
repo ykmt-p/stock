@@ -132,3 +132,8 @@ dialog::backdrop { background: #0006; }
 
 .loading { text-align: center; color: var(--sub); padding: 60px 0; }
 .tabbar[hidden] { display: none; }
+
+.sr-only, .search-box label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.add input.search { width: 100%; font-size: 16px; }
+.count { font-size: 12px; color: var(--sub); text-align: right; margin: 0 2px 6px; }
+.none { font-size: 14px; background: #fff; border: 1px dashed var(--line); border-radius: 10px; padding: 12px; margin-bottom: 8px; text-align: center; line-height: 1.6; }
