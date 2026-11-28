@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>タブのアイコン 2色の展開</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:var(--bg);color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:20px}
+  .lead a{color:var(--sub)}
+  .switch{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:24px;gap:4px;flex-wrap:wrap}
+  .switch button{font:inherit;border:none;background:none;border-radius:999px;padding:6px 16px;cursor:pointer;color:var(--sub)}
+  .switch button[aria-pressed="true"]{background:var(--band);color:var(--text);font-weight:700}
+  h2{font-size:18px;margin:28px 0 10px}
+  .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px}
+  .card.ref{border-style:dashed;background:#fffdf9}
+  .card h3{font-size:15px;display:flex;gap:8px;align-items:baseline}
+  .card h3 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .card p{font-size:12px;color:var(--sub);margin:2px 0 10px;min-height:2.4em}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:#fffdf9;border:1px solid var(--line);border-radius:12px;padding:8px 0 6px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);cursor:pointer;border:none;background:none;font-family:inherit}
+  .tab svg{width:26px;height:26px}
+  .tab[aria-current="page"]{color:var(--text);font-weight:700}
+  .tab .id{font-size:10px;color:#b3a58e;font-weight:400}
+  /* 20 番：選んでいないタブでは差し色を出さない */
+  .tab:not([aria-current]) .only-active{display:none}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  @media (max-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+  .cell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 6px 8px;text-align:center;color:var(--text)}
+  .cell svg{width:44px;height:44px}
+  .cell .id{display:block;font-size:12px;font-weight:700;margin-top:4px}
+  .cell .nm{display:block;font-size:11px;color:var(--sub)}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:24px}
+  .note li{margin-left:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>タブのアイコン 2色の展開（11〜20）</h1>
+  <p class="lead">選んでいただいた10番（茶色の線に、アプリの色を少しだけ差す）の方向で、さらに10案です。番号は前の案と重ならないよう 11〜20 にしています（ホーム＝H、買い物＝B、ストック＝S、一覧表＝L）。比べやすいよう、いちばん上に10番も載せています。前の案は <a href="タブのアイコン案.html">タブのアイコン案.html</a> にあります。</p>
+
+  <div class="switch" role="group" aria-label="表示の切り替え">
+    <button type="button" data-mode="sets" aria-pressed="true">そろいの組で見る</button>
+    <button type="button" data-mode="tabs" aria-pressed="false">タブ別に見る</button>
+  </div>
+
+  <section id="setsView"><div class="sets" id="sets"></div></section>
+  <section id="tabsView" hidden></section>
+
+  <div class="note">
+    <b>見どころ</b>
+    <ul>
+      <li>差し色は、ホームのカードと同じ「買い物＝水色」「ストック＝ピンク」に、ホーム＝オレンジ、一覧表＝黄色を合わせています（15番と19番だけ色を変えています）</li>
+      <li>20番は、選んでいるタブにだけ色が付きます。今どの画面かが、色でも分かります</li>
+      <li>決まったら「H◯・B◯・S◯・L◯」のように番号で教えてください（前の案と組み合わせてもかまいません）</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const C = { home: '#f0a43a', buy: 'rgb(202,226,227)', stock: 'rgb(247,206,208)', list: '#f8c457' };
+const STRONG = { home: '#ee9a2a', buy: '#7cc2c7', stock: '#ee9aa5', list: '#f2b733' };
+
+const S = (inner, w = 1.9) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const f = (d, color, extra = '') => `<path d="${d}" fill="${color}" stroke="none"${extra}/>`;
+const c = (cx, cy, r, color, extra = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="none"${extra}/>`;
+const dotk = (cx, cy, r = 0.9) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" stroke="none"/>`;
+
+const line = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>',
+  buy: '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>',
+  stock: '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
+  listLines: '<path d="M9 6h12M9 12h12M9 18h12"/>',
+};
+const listDots = (color, r = 1.8) => c(4.5, 6, r, color) + c(4.5, 12, r, color) + c(4.5, 18, r, color);
+
+// 面の形（差し色を敷くときの下地）
+const body = {
+  home: 'M5 9.8 12 4.5l7 5.3V20H5z',
+  buy: 'M6.2 7h14.3l-2.1 8h-11z',
+  stock: 'M3 8l9-4 9 4v9l-9 4-9-4z',
+  stockTop: 'M3 8l9 4 9-4-9-4z',
+  list: 'M3 3.5h18v17H3z',
+};
+
+const ref10 = {
+  name: '10（選んだ案）', desc: '茶色の線に、屋根・かご・箱のふた・点だけ色を差す', ref: true,
+  icons: {
+    home: S(line.home.replace('<path d="M3 11 12 4l9 7"/>', '') + '<path d="M3 11 12 4l9 7" stroke="#f0a43a" stroke-width="2.4"/>'),
+    buy: S(f(body.buy, C.buy) + line.buy),
+    stock: S(f(body.stockTop, C.stock) + line.stock),
+    list: S(line.listLines + listDots(C.list)),
+  },
+};
+
+const sets = [
+  { name: '面を広く', desc: '家・かご・箱をまるごと色で塗る。10より色の印象が強く、遠目でも分かる', icons: {
+    home: S(f(body.home, C.home, ' opacity=".55"') + line.home),
+    buy: S(f(body.buy, C.buy) + line.buy),
+    stock: S(f(body.stock, C.stock) + line.stock),
+    list: S(`<rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="${C.list}" stroke="none" opacity=".7"/>` + line.listLines + dotk(5.5, 6, 1.1) + dotk(5.5, 12, 1.1) + dotk(5.5, 18, 1.1)) } },
+
+  { name: 'ずらし刷り', desc: '色の面を少し右下にずらして重ねる。版画やシルクスクリーンのような楽しい雰囲気', icons: {
+    home: S(`<g transform="translate(1.6 1.6)">${f(body.home, C.home, ' opacity=".7"')}</g>` + line.home),
+    buy: S(`<g transform="translate(1.4 1.6)">${f(body.buy, C.buy)}</g>` + line.buy),
+    stock: S(`<g transform="translate(1.4 1.4)">${f(body.stock, C.stock)}</g>` + line.stock),
+    list: S(`<g transform="translate(1.2 1.2)">${listDots(C.list, 2)}<path d="M9 6h12M9 12h12M9 18h12" stroke="${C.list}" stroke-width="2.4"/></g>` + line.listLines + dotk(4.5, 6, 1.1) + dotk(4.5, 12, 1.1) + dotk(4.5, 18, 1.1)) } },
+
+  { name: '丸を背負う', desc: '右上に色の丸を置き、その上に線のアイコン。シールを貼ったような軽さ', icons: {
+    home: S(c(16, 8.5, 6, C.home, ' opacity=".6"') + line.home),
+    buy: S(c(15.5, 9, 6.2, C.buy) + line.buy),
+    stock: S(c(15.5, 8.5, 6.2, C.stock) + line.stock),
+    list: S(c(15.5, 9, 6.2, C.list, ' opacity=".8"') + line.listLines + dotk(4.5, 6, 1.1) + dotk(4.5, 12, 1.1) + dotk(4.5, 18, 1.1)) } },
+
+  { name: '細部に色', desc: '色を差す場所を変えた10の兄弟。家はドア、カートは車輪、箱は封のテープ、リストは1行目', icons: {
+    home: S(f('M10 20v-6h4v6z', C.home) + line.home),
+    buy: S(c(9, 20, 2, C.buy) + c(17, 20, 2, C.buy) + line.buy),
+    stock: S(line.stock + `<path d="M7.5 6 16.5 10" stroke="${STRONG.stock}" stroke-width="2.6"/>`),
+    list: S(`<path d="M9 6h12" stroke="${STRONG.list}" stroke-width="2.6"/>` + '<path d="M9 12h12M9 18h12"/>' + c(4.5, 6, 1.8, C.list) + dotk(4.5, 12, 1.1) + dotk(4.5, 18, 1.1)) } },
+
+  { name: '太線・濃いめ', desc: '線を太く、色を少し濃く。小さい画面でもはっきり見える', icons: {
+    home: S(line.home.replace('<path d="M3 11 12 4l9 7"/>', '') + `<path d="M3 11 12 4l9 7" stroke="${STRONG.home}" stroke-width="3"/>`, 2.4),
+    buy: S(f(body.buy, STRONG.buy) + line.buy, 2.4),
+    stock: S(f(body.stockTop, STRONG.stock) + line.stock, 2.4),
+    list: S(line.listLines + listDots(STRONG.list, 2), 2.4) } },
+
+  { name: 'ねこ × 2色', desc: '5番のねこに色を差す。家とかごと箱にねこが入り、一覧表は色の足あと', icons: {
+    home: S(f('M4.5 20V10.5L7 8V4l3 2.5h4L17 4v4l2.5 2.5V20z', C.home, ' opacity=".5"') + '<path d="M4.5 20V10.5L7 8V4l3 2.5h4L17 4v4l2.5 2.5V20z"/>' + dotk(9.8, 12.5) + dotk(14.2, 12.5) + '<path d="M11 15.2q1 .9 2 0"/>'),
+    buy: S(f('M3 12.5h18l-1.8 7.8H4.8z', C.buy) + '<path d="M6.5 12.5V3.8l3.2 2.6h4.6l3.2-2.6v8.7"/><path d="M3 12.5h18l-1.8 7.8H4.8z"/>' + dotk(9.9, 9.4, 1) + dotk(14.1, 9.4, 1)),
+    stock: S(f('M3 12h18v8.5H3z', C.stock) + '<path d="M6.5 12V3.5l3.2 2.6h4.6l3.2-2.6V12"/><path d="M3 12h18v8.5H3z"/>' + dotk(9.9, 9, 1) + dotk(14.1, 9, 1)),
+    list: S('<path d="M11 6h10M11 12h10M11 18h10"/>' + c(5.5, 13.6, 2.3, C.list) + c(3.1, 10.4, 1.1, C.list) + c(5.5, 9.3, 1.1, C.list) + c(7.9, 10.4, 1.1, C.list) + `<circle cx="5.5" cy="13.6" r="2.3" fill="none" stroke="currentColor" stroke-width="1.2"/>`) } },
+
+  { name: '食卓 × 2色', desc: '7番の食卓に色を差す。家のハート、かごの中身、びんの中身、メモのチェック', icons: {
+    home: S('<path d="M3 11l9-7 9 7"/><path d="M16 6.5V4h2v4"/><path d="M5 9.8V20h14V9.8"/>' + f('M12 17.5s-3-1.8-3-3.7a1.5 1.5 0 0 1 3-.4 1.5 1.5 0 0 1 3 .4c0 1.9-3 3.7-3 3.7z', STRONG.stock) + '<path d="M12 17.5s-3-1.8-3-3.7a1.5 1.5 0 0 1 3-.4 1.5 1.5 0 0 1 3 .4c0 1.9-3 3.7-3 3.7z"/>'),
+    buy: S(f('M3 11h18l-2 9H5z', C.buy) + '<path d="M3 11h18l-2 9H5z"/>' + `<path d="M8.5 11 10.5 4" stroke="${STRONG.home}" stroke-width="2.4"/>` + '<path d="M14 11l3-6.5"/><path d="M16.2 4.6 17.5 3M17 5.2l2-.4"/>'),
+    stock: S(f('M6 12h12v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z', C.home, ' opacity=".6"') + '<path d="M8 3h8v3H8z"/><path d="M7 6h10a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1z"/><path d="M6 11h12"/>'),
+    list: S('<rect x="4" y="3" width="16" height="18" rx="2"/>' + `<path d="M7.5 8.2 9 9.7l2.5-3M7.5 14.2 9 15.7l2.5-3" stroke="${STRONG.list}" stroke-width="2.4"/>` + '<path d="M13.5 8.5h3M13.5 14.5h3"/>') } },
+
+  { name: '暮らしの道具 × 2色', desc: '6番の道具に色を差す。ドアの面、紙袋、棚の中身、ノートの背', icons: {
+    home: S(f('M6 3h12v17H6z', C.home, ' opacity=".55"') + '<rect x="6" y="3" width="12" height="17" rx="1.2"/><path d="M3 20.5h18"/>' + dotk(15, 12, 1.1)),
+    buy: S(f('M5 8h14l-1.1 12.2a1 1 0 0 1-1 .8H7.1a1 1 0 0 1-1-.8z', C.buy) + '<path d="M5 8h14l-1.1 12.2a1 1 0 0 1-1 .8H7.1a1 1 0 0 1-1-.8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>'),
+    stock: S(f('M7 9.5V6.5h3v3zM12 9.5V7h2.5v2.5zM7.5 15.5v-3.5h4v3.5zM14 21v-3h3v3z', C.stock) + '<path d="M4 3v18M20 3v18M4 9.5h16M4 15.5h16"/><path d="M7 9.5V6.5h3v3M12 9.5V7h2.5v2.5M7.5 15.5v-3.5h4v3.5M14 21v-3h3v3"/>'),
+    list: S(f('M5 3h4v18H5z', C.list) + '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4M12 16h3"/>') } },
+
+  { name: '差し色はオレンジだけ', desc: '10の形のまま、色をオレンジ1色にそろえる。落ち着いていて統一感がある', icons: {
+    home: S(line.home.replace('<path d="M3 11 12 4l9 7"/>', '') + `<path d="M3 11 12 4l9 7" stroke="${STRONG.home}" stroke-width="2.4"/>`),
+    buy: S(f(body.buy, C.home, ' opacity=".55"') + line.buy),
+    stock: S(f(body.stockTop, C.home, ' opacity=".55"') + line.stock),
+    list: S(line.listLines + listDots(C.home)) } },
+
+  { name: '選んだときだけ色', desc: '選んでいないタブは茶色の線だけ。選んだタブにだけ10と同じ色が付く（タブを押して確かめてください）', icons: {
+    home: S(line.home.replace('<path d="M3 11 12 4l9 7"/>', '') + '<path d="M3 11 12 4l9 7"/>' + `<path class="only-active" d="M3 11 12 4l9 7" stroke="#f0a43a" stroke-width="2.4"/>`),
+    buy: S(f(body.buy, C.buy, ' class="only-active"') + line.buy),
+    stock: S(f(body.stockTop, C.stock, ' class="only-active"') + line.stock),
+    list: S(line.listLines + `<g class="only-active">${listDots(C.list)}</g>` + dotk(4.5, 6, 1.1) + dotk(4.5, 12, 1.1) + dotk(4.5, 18, 1.1)) } },
+];
+
+const TABS = [
+  { key: 'home', label: 'ホーム', p: 'H' },
+  { key: 'buy', label: '買い物', p: 'B' },
+  { key: 'stock', label: 'ストック', p: 'S' },
+  { key: 'list', label: '一覧表', p: 'L' },
+];
+const no = (i) => i + 11;
+
+const card = (s, label, ids) => `
+  <div class="card${s.ref ? ' ref' : ''}">
+    <h3><span class="no">${label}</span>${s.name}</h3>
+    <p>${s.desc}</p>
+    <div class="tabbar" role="group" aria-label="${s.name}のタブ">
+      ${TABS.map((t, j) => `<button type="button" class="tab" ${j === 1 ? 'aria-current="page"' : ''}>${s.icons[t.key]}${t.label}<span class="id">${ids ? t.p + ids : ''}</span></button>`).join('')}
+    </div>
+  </div>`;
+
+document.getElementById('sets').innerHTML =
+  card(ref10, '10', 10) + sets.map((s, i) => card(s, no(i), no(i))).join('');
+
+document.getElementById('tabsView').innerHTML = TABS.map((t) => `
+  <h2>${t.label}（${t.p}11〜${t.p}20）</h2>
+  <div class="grid">${sets.map((s, i) => `<div class="cell">${s.icons[t.key].replaceAll('class="only-active"', '')}<span class="id">${t.p}${no(i)}</span><span class="nm">${s.name}</span></div>`).join('')}</div>`).join('');
+
+document.addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab');
+  if (tab) {
+    tab.parentElement.querySelectorAll('.tab').forEach((b) => b.removeAttribute('aria-current'));
+    tab.setAttribute('aria-current', 'page');
+  }
+  const sw = e.target.closest('[data-mode]');
+  if (sw) {
+    document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === sw)));
+    document.getElementById('setsView').hidden = sw.dataset.mode !== 'sets';
+    document.getElementById('tabsView').hidden = sw.dataset.mode !== 'tabs';
+  }
+});
+</script>
+</body>
+</html>
