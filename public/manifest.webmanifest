@@ -1,7 +1,7 @@
 {
   "name": "STOCK",
   "short_name": "STOCK",
-  "description": "ストックと買い物リストを結びつけて、買い忘れを防ぐ",
+  "description": "ストックリストとお買い物リストを結びつけて、買い忘れを防ぐ",
   "lang": "ja",
   "start_url": "/",
   "scope": "/",

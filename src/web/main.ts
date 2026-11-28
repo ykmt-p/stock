@@ -415,14 +415,14 @@ const homeView = () => {
       <button type="button" class="pill" data-action="howto" data-focus="howto" aria-expanded="${state.howtoOpen}" aria-controls="howtoBody">使い方 ${state.howtoOpen ? '▲' : '▼'}</button>
       <ol id="howtoBody" ${state.howtoOpen ? '' : 'hidden'}>
         <li>ストックリストに家にあるものを入れる</li>
-        <li>お買い物リストに家に無いものを入れる</li>
-        <li>買ったら、お買い物リストの品物をタップ → ストックへ</li>
+        <li>お買い物リストに家にないものを入れる</li>
+        <li>買ったら、お買い物リストの品物をタップ → ストックリストへ</li>
         <li>使い切ったら、ストックリストの品物をタップ → お買い物リストへ</li>
         <li>いらなくなったら一覧表から削除</li>
         <li>買えるお店が限られるものは、お店も一緒にメモ</li>
       </ol>
     </div>
-    <a class="all-btn" href="#all">一 覧 表</a>
+    <a class="all-btn" href="#all">一覧表</a>
     <div class="cards">
       <a class="bigcard" href="#buy"><img src="${IMG}shoppingList.png" alt="お買い物リスト" width="400" height="400">${nb} 件</a>
       <a class="bigcard" href="#stock"><img src="${IMG}inventoryList.png" alt="ストックリスト" width="400" height="400">${ns} 件</a>
@@ -432,7 +432,7 @@ const homeView = () => {
 
 const rowButton = (x: Item, status: Status) => `<li><button type="button" class="rowbtn" data-move="${x.id}" data-focus="move-${x.id}"
             ${isBusy(x) ? 'disabled aria-busy="true"' : ''}
-            aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を${ACTION[status]}にする">
+            aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を「${ACTION[status]}」として${LABEL[status === 'buy' ? 'stock' : 'buy']}へ移す">
             ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
 
 // 下の一覧は絞り込まず全部見せる
@@ -441,7 +441,7 @@ const listArea = (status: Status) => {
   if (!all.length) {
     return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>${LABEL[status]}は空です</p></div>`;
   }
-  const otherName = status === 'buy' ? 'ストック' : 'お買い物リスト';
+  const otherName = LABEL[status === 'buy' ? 'stock' : 'buy'];
   return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」として${otherName}へ移ります</p>
     <ul class="items">${all.map((x) => rowButton(x, status)).join('')}</ul>`;
 };
