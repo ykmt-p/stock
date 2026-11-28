@@ -8,7 +8,7 @@
   --orange: #f8c457;
   --yellow: #fff3c4;
   --green: #dcefd9;
-  --buy-btn: #3a777d;
+  --buy-btn: #7cc2c7;
   --red: rgb(203, 50, 51);
   --line: #e6dcc8;
   --accent: #8a6d3b;
@@ -61,7 +61,7 @@ h1 { font-size: 20px; text-align: center; margin: 4px 0 12px; }
 .home-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 9px 9px 14px; margin-bottom: 8px; font-size: 16px; }
 .home-row .nm { word-break: break-all; }
 /* 文字と背景の明暗差を 4.5:1 以上にする（白い文字×濃い水色で 5.1:1） */
-.buy-btn { flex: none; border: none; border-radius: 999px; background: var(--buy-btn); color: #fff; font-size: 14px; font-weight: 700; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+.buy-btn { flex: none; border: none; border-radius: 999px; background: var(--buy-btn); color: var(--text); font-size: 14px; font-weight: 700; padding: 8px 16px; min-height: 40px; cursor: pointer; }
 .buy-btn:disabled { background: #e8e2d4; color: #5f513f; cursor: progress; }
 .home-empty { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 14px; margin-top: 12px; }
 .home-empty img { width: 120px; }
