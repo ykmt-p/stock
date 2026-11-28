@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ホームのデザイン案 お店ごと</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
+<style>
+  :root{
+    --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8;
+    --blue:rgb(202,226,227); --pink:rgb(247,206,208); --yellow:#fff3c4; --green:#dcefd9; --orange:#f8c457;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 80px;line-height:1.6}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .lead{color:var(--sub);font-size:14px;margin-bottom:24px;max-width:880px}
+  .lead a{color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 20px}
+  .item h2{font-size:16px;display:flex;gap:8px;align-items:baseline;margin-bottom:2px}
+  .item h2 .no{background:var(--band);border-radius:6px;padding:0 8px;font-size:13px}
+  .item .desc{font-size:12px;color:var(--sub);margin-bottom:10px;min-height:3.6em}
+  .item.ref .phone{opacity:.92}
+  .phone{width:300px;height:610px;border-radius:34px;border:9px solid #2b2620;background:var(--bg);overflow:hidden;position:relative;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  .screen{position:absolute;inset:0 0 58px 0;overflow-y:auto;padding:14px 14px 20px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:58px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
+  .tabbar span{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9.5px;color:var(--sub)}
+  .tabbar span.on{color:var(--text);font-weight:700}
+  .tabbar svg{width:22px;height:22px}
+  .logo{font-weight:800;letter-spacing:.18em;font-size:16px}
+  .pill{display:inline-block;background:var(--band);border-radius:999px;padding:3px 11px;font-size:10.5px}
+  .muted{color:var(--sub);font-size:11px}
+  .chip{display:inline-block;font-size:10px;border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .row{display:flex;align-items:center;gap:8px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .note{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:13px;margin-top:32px}
+  .note li{margin-left:1.2em}
+  button{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ホームのデザイン案 お店ごとの展開（11〜20）</h1>
+  <p class="lead">選んでいただいた8番（買うものをお店ごとにまとめる）の方向で、さらに10案です。比べやすいよう、いちばん上に8番も載せています。前の案は <a href="ホームのデザイン案.html">ホームのデザイン案.html</a> にあります。例のデータは、お店の違いが分かるよう品物を少し増やしています（お店を入れていない品物は「お店の指定なし」にまとめています）。一部の案は、押すと開く・切り替わるなどの動きも試せます。</p>
+  <div class="grid" id="grid"></div>
+  <div class="note">
+    <b>補足</b>
+    <ul>
+      <li>どの案も、データの持ち方（品物ごとに「お店」が1つ）は今のままで作れます</li>
+      <li>15番（その場で「買った」）は、ホームから品物を移せるようにする案です。ほかの案は、ホームは見るだけで、品物を移すのはお買い物リストの画面です</li>
+      <li>お店の並び順は、ここでは「品物の多い順」にしています。「最近使ったお店の順」などにもできます</li>
+      <li>決まったら番号で教えてください。組み合わせ（例：「13の切り替え＋19の見た目」）でもかまいません</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ---- 例のデータ（買うもの） ----
+const BUY = [
+  { n: '卵', s: 'スーパー' }, { n: '豆腐', s: 'スーパー' }, { n: '牛乳' }, { n: 'トイレットペーパー' },
+  { n: 'オートミール', s: 'カルディ' }, { n: 'コーヒー豆', s: '近所の焙煎屋' },
+];
+const NONE = 'お店の指定なし';
+const COLORS = { 'スーパー': 'var(--yellow)', 'カルディ': 'var(--pink)', '近所の焙煎屋': 'var(--green)', [NONE]: 'var(--blue)' };
+const groups = (() => {
+  const m = new Map();
+  for (const x of BUY) { const k = x.s ?? NONE; if (!m.has(k)) m.set(k, []); m.get(k).push(x.n); }
+  // 品物の多い順。「お店の指定なし」は同数なら後ろ
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] === NONE) - (b[0] === NONE));
+})();
+const STOCK_N = 3, ALL_N = 9;
+
+// ---- タブ（ホームを選んでいる状態） ----
+const t = (label, on, inner, acc = '') => `<span class="${on ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${on ? acc : ''}${inner}</svg>${label}</span>`;
+const TABBAR = `<div class="tabbar">
+  ${t('ホーム', true, '<path d="M3 11 12 4l9 7"/><path d="M5 9.8V19a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.8"/>', '<circle cx="16" cy="8.5" r="6" fill="#f0a43a" fill-opacity=".6" stroke="none"/>')}
+  ${t('買い物', false, '<circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2 3.5h3l2.4 11.5h11l2.1-8H6.2"/>')}
+  ${t('ストック', false, '<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>')}
+  ${t('一覧表', false, '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.1" fill="currentColor" stroke="none"/>')}
+</div>`;
+const HEAD = (right = '<span class="pill">使い方 ▼</span>') => `<div class="between" style="margin-bottom:10px"><span class="logo">STOCK</span>${right}</div>`;
+const FOOT = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+  <div style="background:var(--pink);border-radius:12px;padding:8px 10px"><div class="muted">ストック</div><b>${STOCK_N}件</b></div>
+  <div style="background:var(--band);border-radius:12px;padding:8px 10px"><div class="muted">一覧表</div><b>${ALL_N}件</b></div></div>`;
+const pin = (color) => `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="${color}" stroke="#443322" stroke-width="1.6"/><circle cx="12" cy="9.5" r="2.4" fill="#fff" stroke="#443322" stroke-width="1.4"/></svg>`;
+const shopIcon = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#443322" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M3 10q1.5 2 3 0 1.5 2 3 0 1.5 2 3 0 1.5 2 3 0 1.5 2 3 0 1.5 2 3 0"/><path d="M10 20v-5h4v5"/></svg>`;
+
+// ---- 案 ----
+const designs = [
+  { ref: true, no: 8, name: 'お店ごとにまとめる（選んだ案）', desc: 'お店ごとのカードに品物を並べる', html: () => `${HEAD()}
+    <div class="between" style="margin-bottom:6px"><b>買うもの ${BUY.length}件</b><span class="muted">お買い物リスト →</span></div>
+    ${groups.map(([s, l]) => `<div class="card" style="margin-bottom:8px"><span class="chip" style="background:${COLORS[s]}">${s}</span>${l.map((n) => `<div style="font-size:13px;padding:3px 0 0 4px">・${n}</div>`).join('')}</div>`).join('')}${FOOT}` },
+
+  { name: '横にめくるお店カード', desc: 'お店ごとの大きなカードを横に並べ、指でめくって見る。1軒ずつ集中して確かめられる', html: () => `${HEAD()}
+    <div class="between"><b>買うもの ${BUY.length}件</b><span class="muted">${groups.length}軒</span></div>
+    <div style="display:flex;gap:10px;overflow-x:auto;margin:8px -14px 0;padding:0 14px 8px;scroll-snap-type:x mandatory;scrollbar-width:none">
+      ${groups.map(([s, l]) => `<div style="flex:0 0 78%;scroll-snap-align:start;background:${COLORS[s]};border-radius:18px;padding:14px;min-height:190px">
+        <div class="row">${shopIcon}<b>${s}</b></div><div style="font-size:30px;font-weight:800;line-height:1.2">${l.length}<small style="font-size:12px"> 件</small></div>
+        ${l.map((n) => `<div style="font-size:13px;background:rgba(255,255,255,.7);border-radius:8px;padding:4px 8px;margin-top:5px">${n}</div>`).join('')}</div>`).join('')}
+    </div>
+    <div style="text-align:center;font-size:10px;color:var(--sub)">${groups.map((_, i) => i === 0 ? '●' : '○').join(' ')}　← めくる →</div>${FOOT}` },
+
+  { name: '開いて閉じる（アコーディオン）', desc: 'お店の名前と件数だけを並べ、押すとその店の品物が開く。お店が多くてもホームが長くならない', interactive: true, html: () => `${HEAD()}
+    <b>買うもの ${BUY.length}件</b>
+    <div style="margin-top:8px">${groups.map(([s, l], i) => `<details ${i === 0 ? 'open' : ''} style="background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;overflow:hidden">
+      <summary style="list-style:none;padding:10px 12px;cursor:pointer" class="between"><span class="row"><span style="width:10px;height:10px;border-radius:50%;background:${COLORS[s]};border:1px solid #d8ccb4"></span><b style="font-size:13px">${s}</b></span><span class="muted">${l.length}件 ▾</span></summary>
+      <div style="padding:0 12px 10px 30px">${l.map((n) => `<div style="font-size:13px;padding:2px 0">${n}</div>`).join('')}</div></details>`).join('')}</div>${FOOT}` },
+
+  { name: 'お店で切り替え', desc: '上のボタンでお店を選ぶと、その店で買うものだけが出る。「今カルディにいる」ときに便利', interactive: true, html: () => {
+    const id = 'sw' + Math.random().toString(36).slice(2, 7);
+    return `${HEAD()}<b>買うもの</b>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" data-switch="${id}">
+      <button class="chip" data-shop="*" style="border:1px solid #c9bd93;background:var(--band);font-weight:700;padding:3px 10px">すべて ${BUY.length}</button>
+      ${groups.map(([s, l]) => `<button class="chip" data-shop="${s}" style="border:1px solid var(--line);background:#fff;padding:3px 10px">${s} ${l.length}</button>`).join('')}
+    </div>
+    <div class="card" id="${id}">${BUY.map((x) => `<div data-of="${x.s ?? NONE}" class="between" style="font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)"><span>${x.n}</span><span class="chip" style="background:${COLORS[x.s ?? NONE]}">${x.s ?? NONE}</span></div>`).join('')}</div>${FOOT}`; } },
+
+  { name: '地図のピン', desc: 'お店をピンの印で表し、行き先の一覧のように見せる。「どこに寄るか」が直感的に分かる', html: () => `${HEAD()}
+    <div style="background:linear-gradient(135deg,#eef4e8,#e6f0f1);border-radius:16px;padding:12px;position:relative;overflow:hidden">
+      <svg viewBox="0 0 260 90" style="position:absolute;inset:0;width:100%;height:100%;opacity:.5"><path d="M0 60 Q60 20 120 50 T260 30" stroke="#fff" stroke-width="10" fill="none"/><path d="M40 0 L70 90" stroke="#fff" stroke-width="6"/></svg>
+      <div style="position:relative"><b style="font-size:13px">今日の寄り道 ${groups.length}軒</b>
+      <div class="row" style="margin-top:6px;flex-wrap:wrap">${groups.map(([s]) => `<span class="row" style="gap:2px;font-size:11px;background:#fff;border-radius:999px;padding:1px 8px 1px 4px">${pin(COLORS[s])}${s}</span>`).join('')}</div></div></div>
+    <div style="margin-top:10px">${groups.map(([s, l]) => `<div class="row" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)">${pin(COLORS[s])}<div style="flex:1"><div class="between"><b style="font-size:13px">${s}</b><span class="muted">${l.length}件</span></div><div style="font-size:12px;color:var(--sub)">${l.join('、')}</div></div></div>`).join('')}</div>${FOOT}` },
+
+  { name: 'その場で「買った」', desc: 'ホームのお店ごとの一覧から、品物を押すとそのまま「買った」にできる。お店でホームを開いたまま使える', interactive: true, html: () => `${HEAD()}
+    <div class="between"><b>買うもの <span data-left>${BUY.length}</span>件</b><span class="muted">押すと「買った」</span></div>
+    ${groups.map(([s, l]) => `<div style="margin-top:8px"><span class="chip" style="background:${COLORS[s]}">${s}</span>
+      ${l.map((n) => `<button data-buy style="display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:5px;font-size:13px;cursor:pointer"><span data-box style="width:18px;height:18px;border-radius:50%;border:2px solid #c9bd93;flex:none"></span><span>${n}</span></button>`).join('')}</div>`).join('')}${FOOT}` },
+
+  { name: '買い物ルート', desc: '1軒目 → 2軒目 … と、回る順番の流れで見せる。寄る順番を考えながら出かけられる', html: () => `${HEAD()}
+    <b>今日のルート</b><div class="muted" style="margin-bottom:8px">買うもの ${BUY.length}件・${groups.length}軒</div>
+    <div style="position:relative;padding-left:22px">
+      <div style="position:absolute;left:8px;top:6px;bottom:6px;border-left:3px dotted #d6c8ab"></div>
+      ${groups.map(([s, l], i) => `<div style="position:relative;margin-bottom:10px">
+        <span style="position:absolute;left:-22px;top:4px;width:19px;height:19px;border-radius:50%;background:${COLORS[s]};border:2px solid #443322;font-size:10px;font-weight:800;display:grid;place-items:center">${i + 1}</span>
+        <div class="card"><div class="between"><b style="font-size:13px">${s}</b><span class="muted">${l.length}件</span></div><div style="font-size:12px;margin-top:2px">${l.join('・')}</div></div></div>`).join('')}
+      <div style="position:relative"><span style="position:absolute;left:-22px;top:0;width:19px;height:19px;border-radius:50%;background:#fff;border:2px solid #443322;font-size:10px;display:grid;place-items:center">⌂</span><span class="muted">おうちへ</span></div>
+    </div>${FOOT}` },
+
+  { name: '品物のチップ', desc: 'お店ごとに、品物を小さなチップでぎゅっと並べる。品物が多くても1画面に収まりやすい', html: () => `${HEAD()}
+    <div class="between" style="margin-bottom:8px"><b>買うもの ${BUY.length}件</b><span class="muted">お買い物リスト →</span></div>
+    ${groups.map(([s, l]) => `<div style="margin-bottom:12px"><div class="row" style="margin-bottom:4px">${shopIcon}<b style="font-size:12px">${s}</b><span class="muted">${l.length}</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${l.map((n) => `<span style="background:${COLORS[s]};border-radius:999px;padding:4px 12px;font-size:13px">${n}</span>`).join('')}</div></div>`).join('')}${FOOT}` },
+
+  { name: '左にお店・右に品物', desc: '左の列でお店を選び、右に品物を出す、2列の見た目。お店の数と品物を同時に見渡せる', interactive: true, html: () => {
+    const id = 'tw' + Math.random().toString(36).slice(2, 7);
+    return `${HEAD()}<b>買うもの ${BUY.length}件</b>
+    <div style="display:grid;grid-template-columns:96px 1fr;gap:8px;margin-top:8px;min-height:250px" data-two="${id}">
+      <div style="display:flex;flex-direction:column;gap:5px">${groups.map(([s, l], i) => `<button data-pick="${s}" style="text-align:left;border:none;border-radius:10px;padding:8px;font-size:11.5px;cursor:pointer;background:${i === 0 ? COLORS[s] : '#fff'};font-weight:${i === 0 ? 700 : 400}">${s}<br><span class="muted">${l.length}件</span></button>`).join('')}</div>
+      <div class="card" id="${id}">${groups.map(([s, l], i) => `<div data-panel="${s}" ${i === 0 ? '' : 'hidden'}><b style="font-size:13px">${s}</b>${l.map((n) => `<div style="font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)">${n}</div>`).join('')}</div>`).join('')}</div>
+    </div>${FOOT}`; } },
+
+  { name: 'レシート', desc: 'お店ごとに、レシートの紙のような見た目で並べる。ギザギザの下の端と等幅の数字で遊び心を', html: () => `${HEAD()}
+    <b>買うもの ${BUY.length}件</b>
+    ${groups.map(([s, l]) => `<div style="background:#fff;margin-top:10px;padding:10px 14px 16px;font-size:12.5px;position:relative;box-shadow:0 1px 0 var(--line);
+        -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, radial-gradient(circle 5px at 50% 0,#0000 98%,#000) bottom/12px 8px repeat-x;
+        mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, radial-gradient(circle 5px at 50% 0,#0000 98%,#000) bottom/12px 8px repeat-x">
+      <div style="text-align:center;font-weight:800;letter-spacing:.15em">${s}</div><div style="border-top:1px dashed #cbbd9f;margin:6px 0"></div>
+      ${l.map((n, i) => `<div class="between"><span>${n}</span><span style="font-family:ui-monospace,monospace;color:var(--sub)">x1</span></div>`).join('')}
+      <div style="border-top:1px dashed #cbbd9f;margin:6px 0 2px"></div><div class="between"><b>合計</b><b style="font-family:ui-monospace,monospace">${l.length}点</b></div></div>`).join('')}${FOOT}` },
+
+  { name: '付せんのボード', desc: 'コルクボードに、お店ごとの付せんを貼ったような見た目。冷蔵庫に貼るメモの雰囲気', html: () => `${HEAD()}
+    <div style="background:#e6cfa7;border-radius:14px;padding:12px;box-shadow:inset 0 0 0 4px #d5b98b">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${groups.map(([s, l], i) => `<div style="background:${COLORS[s]};padding:10px 8px 12px;transform:rotate(${[-2.5, 2, -1.5, 2.5][i % 4]}deg);box-shadow:0 3px 4px rgba(0,0,0,.12);position:relative;min-height:100px">
+        <span style="position:absolute;top:-6px;left:50%;width:12px;height:12px;border-radius:50%;background:#e9767a;box-shadow:0 1px 1px rgba(0,0,0,.3)"></span>
+        <b style="font-size:12px">${s}</b>${l.map((n) => `<div style="font-size:12px">・${n}</div>`).join('')}</div>`).join('')}
+      </div></div>
+    <div class="muted" style="text-align:center;margin-top:8px">買うもの ${BUY.length}件・お買い物リスト →</div>${FOOT}` },
+];
+
+document.getElementById('grid').innerHTML = designs.map((d, i) => `
+  <div class="item${d.ref ? ' ref' : ''}">
+    <h2><span class="no">${d.no ?? i + 10}</span>${d.ref ? d.name : d.name}</h2>
+    <p class="desc">${d.desc}${d.interactive ? '（押して試せます）' : ''}</p>
+    <div class="phone"><div class="screen">${d.html()}</div>${TABBAR}</div>
+  </div>`).join('');
+
+// ---- 動きのある案 ----
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-shop]');
+  if (chip) {
+    const wrap = chip.parentElement, list = document.getElementById(wrap.dataset.switch), shop = chip.dataset.shop;
+    wrap.querySelectorAll('[data-shop]').forEach((b) => { const on = b === chip; b.style.background = on ? 'var(--band)' : '#fff'; b.style.fontWeight = on ? 700 : 400; b.style.borderColor = on ? '#c9bd93' : 'var(--line)'; });
+    list.querySelectorAll('[data-of]').forEach((r) => { r.style.display = shop === '*' || r.dataset.of === shop ? '' : 'none'; });
+  }
+  const buy = e.target.closest('[data-buy]');
+  if (buy) {
+    const done = buy.dataset.done === '1'; buy.dataset.done = done ? '0' : '1';
+    buy.style.opacity = done ? 1 : .45; buy.querySelector('span:last-child').style.textDecoration = done ? 'none' : 'line-through';
+    buy.querySelector('[data-box]').style.background = done ? 'transparent' : '#7cc2c7';
+    const screen = buy.closest('.screen'); screen.querySelector('[data-left]').textContent = screen.querySelectorAll('[data-buy]:not([data-done="1"])').length;
+  }
+  const pick = e.target.closest('[data-pick]');
+  if (pick) {
+    const two = pick.closest('[data-two]'), panel = document.getElementById(two.dataset.two);
+    two.querySelectorAll('[data-pick]').forEach((b) => { const on = b === pick; b.style.background = on ? COLORS[b.dataset.pick] : '#fff'; b.style.fontWeight = on ? 700 : 400; });
+    panel.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== pick.dataset.pick; });
+  }
+});
+</script>
+</body>
+</html>
