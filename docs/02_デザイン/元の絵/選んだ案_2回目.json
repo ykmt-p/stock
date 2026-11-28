@@ -1,0 +1,13 @@
+{
+  "neko": { "base": 4, "stroke": 0.8 },
+  "kuma": { "base": 3, "stroke": 0.8 },
+  "oni": { "base": 4, "minScale": 4 },
+  "niwatori": { "base": 4, "stroke": 0.8 },
+  "hitode": { "base": 4, "stroke": 0.8 },
+  "iruka": { "base": 4, "stroke": 0.8 },
+  "raion": { "base": 3, "stroke": 0.8 },
+  "kirin": { "base": 4, "stroke": 0.8 },
+  "kamome": { "base": 4, "stroke": 0.8 },
+  "kappa": { "base": 4, "stroke": 0.8 },
+  "rakko": { "base": 4, "stroke": 0.8 }
+}

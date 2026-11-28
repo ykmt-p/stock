@@ -1,7 +1,8 @@
 // 鉛筆で描いた絵の写真から、線の形をそのまま拾って SVG のパスにする。
 // 使い方: node .tools/trace-drawings.mjs <設定の JSON> <出力の JSON> [選んだ案の JSON]
 //   設定: [{ "key": "neko", "file": "元の絵/neko.jpg", "crop": [左, 上, 右, 下] }]（crop は 0〜1 の割合。名前の文字を外すのに使う）
-//   選んだ案: { "neko": 4, ... }（VARIANTS の番号）。渡すと、その案を元に少しずつ変えた案（REFINE）を出す
+//   選んだ案: { "neko": 4, ... }（VARIANTS の番号）か、{ "neko": { "base": 4, "stroke": 0.8 } }（番号＋変えた値）。
+//   渡すと、その案を元に少しずつ変えた案を出す（1回目の選択には refine、2回目以降の選択には refineMore）
 // 画像の読み込みは macOS の sips で BMP に変えて行う（追加の部品を入れずに済むため）。
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -158,6 +159,19 @@ export const refine = (base) => [
   { ...base, id: 6, label: '線を少し太く', stroke: 0.8 },
 ];
 
+// 線を太くした案が選ばれた後の、太さと細部の詰め
+export const refineMore = (base) => {
+  const s = base.stroke ?? 0;
+  return [
+    { ...base, id: 1, label: '選んだ案（そのまま）' },
+    { ...base, id: 2, label: '線をもう少し太く', stroke: s + 0.5 },
+    { ...base, id: 3, label: '線をかなり太く', stroke: s + 1 },
+    { ...base, id: 4, label: base.smooth ? 'もっとなめらか' : 'もっと細かく（ぎざぎざを残す）', eps: base.smooth ? base.eps + 0.6 : 0.5 },
+    { ...base, id: 5, label: '小さな点・汚れを消す', minScale: (base.minScale ?? 1) * 4 },
+    { ...base, id: 6, label: 'もっと薄い線まで拾う', t: base.t - 0.03 },
+  ];
+};
+
 const trace = (img, ink, crop, v) => {
   const { w, h } = img;
   const [cl, ct, cr, cb] = [crop[0] * w, crop[1] * h, crop[2] * w, crop[3] * h].map(Math.round);
@@ -183,7 +197,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   for (const c of JSON.parse(readFileSync(conf, 'utf8'))) {
     const img = readBmp(join(base, c.file));
     const ink = inkMap(img);
-    const list = picked ? refine(VARIANTS.find((v) => v.id === picked[c.key])) : VARIANTS;
+    const p = picked?.[c.key];
+    const list = p === undefined ? VARIANTS
+      : typeof p === 'number' ? refine(VARIANTS.find((v) => v.id === p))
+      : refineMore({ ...VARIANTS.find((v) => v.id === p.base), ...p });
     result[c.key] = list.map((v) => ({ id: v.id, label: v.label, stroke: v.stroke ?? 0, d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v) }));
     console.log(c.key, result[c.key].map((r) => r.d.length).join(' '));
   }
