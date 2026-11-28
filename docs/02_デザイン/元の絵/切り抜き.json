@@ -1,9 +1,13 @@
 [
-  { "key": "neko", "file": "neko.jpg", "crop": [0.08, 0.15, 0.92, 0.78] },
-  { "key": "raion", "file": "raion.jpg", "crop": [0.08, 0.05, 0.85, 0.72] },
-  { "key": "kirin", "file": "kirin.jpg", "crop": [0.02, 0.03, 0.98, 0.97] },
-  { "key": "niwatori", "file": "niwatori.jpg", "crop": [0.1, 0.02, 0.9, 0.82] },
-  { "key": "oni", "file": "oni.jpg", "crop": [0.02, 0.02, 0.98, 0.68] },
-  { "key": "hitode", "file": "hitode.jpg", "crop": [0.03, 0.03, 0.93, 0.97] },
-  { "key": "rakko", "file": "rakko.jpg", "crop": [0.0, 0.0, 1.0, 0.7] }
+  {"key": "neko", "file": "neko.jpg", "crop": [0.08, 0.15, 0.92, 0.78]},
+  {"key": "raion", "file": "raion.jpg", "crop": [0.08, 0.05, 0.85, 0.72]},
+  {"key": "kirin", "file": "kirin.jpg", "crop": [0.02, 0.03, 0.98, 0.97]},
+  {"key": "niwatori", "file": "niwatori.jpg", "crop": [0.1, 0.02, 0.9, 0.82]},
+  {"key": "oni", "file": "oni.jpg", "crop": [0.02, 0.02, 0.98, 0.68]},
+  {"key": "hitode", "file": "hitode.jpg", "crop": [0.03, 0.03, 0.93, 0.97]},
+  {"key": "rakko", "file": "rakko.jpg", "crop": [0.0, 0.0, 1.0, 0.7]},
+  {"key": "kuma", "file": "kuma.jpg", "crop": [0.2, 0.18, 0.78, 0.56]},
+  {"key": "iruka", "file": "iruka.jpg", "crop": [0.3, 0.22, 0.7, 0.46]},
+  {"key": "kamome", "file": "kamome.jpg", "crop": [0.04, 0.12, 0.94, 0.59]},
+  {"key": "kappa", "file": "kappa.jpg", "crop": [0.24, 0.28, 0.72, 0.67]}
 ]
