@@ -850,7 +850,9 @@ window.addEventListener('hashchange', () => {
   state.addError = '';
   state.draft.name = '';
   state.allQuery = '';
-  state.suggestClosed = false;
+  // 画面を切り替えたら候補は閉じる。残っているお店の欄の入力からは開かず、次に入力したときに開く
+  state.suggestClosed = true;
+  state.activeField = 'name';
   if (state.restoreOnArrive) {
     const { name, store, error } = state.restoreOnArrive;
     state.draft = { name, store };
