@@ -30,8 +30,8 @@
   .tabbar i{display:block;width:26px;height:26px;margin:0 auto 2px;border-radius:50%;background:#eee6d6}
   .tabbar .on i{background:#f8c457cc}
   /* 削除の帯 */
-  .delbar{position:absolute;left:0;right:0;bottom:62px;background:#fffdf9;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:8px 12px;transform:translateY(110%);transition:transform .2s;z-index:3}
-  .delbar.show{transform:none}
+  .delbar{position:absolute;left:0;right:0;bottom:62px;background:#fffdf9;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:8px 12px;z-index:3}
+  .delbar[hidden]{display:none}
   .delbar .limit{font-size:12px;color:var(--red);text-align:center;margin-bottom:4px}
   .delbar .btns{display:flex;gap:8px}
   .delbar button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:11px 12px;cursor:pointer}
@@ -57,7 +57,7 @@
       <input class="search" id="search" placeholder="品名・お店で探す">
       <div id="list"></div>
     </div>
-    <div class="delbar" id="delbar">
+    <div class="delbar" id="delbar" hidden>
       <p class="limit" id="limit" hidden>一度に削除できるのは100件までです</p>
       <div class="btns"><button type="button" class="clear" id="clear">選択を解除</button><button type="button" class="del" id="del">選んだ0件を削除</button></div>
     </div>
@@ -90,7 +90,8 @@ const $ = (s) => document.querySelector(s);
 function render() {
   $('#list').innerHTML = items.map((x) => `<label class="row"><input type="checkbox" data-id="${x.id}" ${sel.has(x.id) ? 'checked' : ''}><span>${x.name}${x.store ? `<span class="st">${x.store}</span>` : ''}</span><span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label>`).join('');
   const n = sel.size;
-  $('#delbar').classList.toggle('show', n > 0);
+  // 0件のときは帯を消す（見た目だけでなく、Tab の移動先や読み上げからも外れる）
+  $('#delbar').hidden = n === 0;
   $('#screen').classList.toggle('with-bar', n > 0);
   $('#del').textContent = `選んだ${n}件を削除`;
   $('#limit').hidden = n < 100;
