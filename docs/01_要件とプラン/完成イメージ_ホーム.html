@@ -92,16 +92,13 @@
 
 <script>
 const ART = {
-  emptyBasket: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="50" fill="rgb(202,226,227)" opacity=".55"/>
-    <path d="M36 62q24-34 48 0" stroke="#443322" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M24 62h72l-7 34a5 5 0 0 1-5 4H36a5 5 0 0 1-5-4z" fill="#fff" stroke="#443322" stroke-width="3.5" stroke-linejoin="round"/>
-    <path d="M47 80q3 3 6 0M67 80q3 3 6 0" stroke="#443322" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M56 88q4 3 8 0" stroke="#443322" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-    <path d="M90 30l3-7 3 7 7 3-7 3-3 7-3-7-7-3z" fill="#f6bf68"/><circle cx="28" cy="38" r="3" fill="rgb(247,206,208)"/></svg>`,
-  worriedBag: `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="50" fill="rgb(247,206,208)" opacity=".55"/>
-    <path d="M30 46h60l-5 52a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4z" fill="#e9c99f" stroke="#443322" stroke-width="3.5" stroke-linejoin="round"/>
-    <path d="M46 50V40a14 14 0 0 1 28 0v10" stroke="#443322" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-    <path d="M45 66l8 3M75 66l-8 3" stroke="#443322" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="74" r="2.8" fill="#443322"/><circle cx="70" cy="74" r="2.8" fill="#443322"/>
-    <path d="M53 88q7-5 14 0" stroke="#443322" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M86 52q4 7 0 10q-4-3 0-10z" fill="#7cc2c7"/></svg>`,
+  // デザイン案「空のときと困ったときのイラスト案_3回目」の1番（細い線と淡い丸）
+  emptyBasket: `<svg viewBox="0 0 100 100"><circle cx="62" cy="42" r="20" fill="rgb(247,206,208)"/>
+    <path d="M24 48h52l-5 28a5 5 0 0 1-5 4H34a5 5 0 0 1-5-4z" fill="none" stroke="#4a3b2c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M36 48q14-20 28 0" fill="none" stroke="#4a3b2c" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  troubleCloud: `<svg viewBox="0 0 100 100"><circle cx="62" cy="40" r="20" fill="rgb(202,226,227)"/>
+    <path d="M32 66a11 11 0 0 1 1-22 16 16 0 0 1 31-4 12 12 0 0 1 4 26z" fill="none" stroke="#4a3b2c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 76v6M56 76v6" fill="none" stroke="#4a3b2c" stroke-width="2.6" stroke-linecap="round"/></svg>`,
   appIcon: `<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="5.4" fill="#fff9f4"/><rect width="24" height="24" rx="5.4" fill="#ebe4c9" opacity=".55"/>
     <circle cx="15.6" cy="8.6" r="4.6" fill="#f0a43a" fill-opacity=".65"/>
     <g transform="translate(4 4.6) scale(.67)" fill="none" stroke="#443322" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -186,7 +183,7 @@ document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => {
   mode = b.dataset.mode; document.querySelectorAll('#modes button').forEach((x) => x.classList.toggle('on', x === b));
   buy = mode === 'empty' ? [] : seed(); stockN = 3; hideToast(); render();
 });
-$('#art').innerHTML = [['emptyBasket', '空のかご（空のとき）'], ['worriedBag', '困り顔の紙袋（ログイン切れなど）'], ['appIcon', 'アプリのアイコン']]
+$('#art').innerHTML = [['emptyBasket', 'かご（空のとき）'], ['troubleCloud', '雲（ログイン切れなど）'], ['appIcon', 'アプリのアイコン']]
   .map(([k, t]) => `<figure><div>${ART[k]}</div>${t}</figure>`).join('');
 render();
 </script>
