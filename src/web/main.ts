@@ -551,8 +551,22 @@ const allArea = () => {
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
       )
       .join('')}</ul>
-    <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ${n}件を削除`}</button>
-    ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは${LIMITS.deleteMax}件までです</p>` : ''}`;
+    ${n ? deleteBar(n) : ''}`;
+};
+
+// 選んでいるときだけ、画面の下に固定して出す。0件のときは作らない（Tab の移動先や読み上げにも残さないため）
+const deleteBar = (n: number) => `<div class="delbar" id="delbar">
+      ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは${LIMITS.deleteMax}件までです</p>` : ''}
+      <div class="delbar-btns">
+        <button type="button" class="clear-sel" data-action="clearSelection" data-focus="clearSel" ${state.deleting ? 'disabled' : ''}>選択を解除</button>
+        <button type="button" class="del" data-action="delete" data-focus="delBtn" ${state.deleting ? 'disabled' : ''}>${state.deleting ? '削除中…' : `選んだ${n}件を削除`}</button>
+      </div>
+    </div>`;
+
+// 削除の帯の高さを CSS に渡す（一覧の下の余白・知らせの位置・スクロールの余白に使う）
+const syncDeleteBar = () => {
+  const bar = document.querySelector<HTMLElement>('#delbar');
+  document.documentElement.style.setProperty('--delbar-h', `${bar ? bar.offsetHeight : 0}px`);
 };
 
 const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
@@ -597,6 +611,9 @@ const captureFocus = () => {
 // フォーカスのある要素が、画面の上や、下の固定タブ・表示中の通知に隠れていたら、隠れた分だけスクロールする
 const ensureVisible = (el: Element | null) => {
   if (!(el instanceof HTMLElement) || !$('#screen').contains(el)) return;
+  // 削除の帯は画面に固定されていて、スクロールしても位置が変わらないので動かさない
+  const bar = document.querySelector<HTMLElement>('#delbar');
+  if (bar?.contains(el)) return;
   const r = el.getBoundingClientRect();
   const tabbar = document.querySelector<HTMLElement>('#tabbar');
   const toast = document.querySelector<HTMLElement>('#toast.show');
@@ -604,6 +621,7 @@ const ensureVisible = (el: Element | null) => {
     window.innerHeight,
     tabbar && !tabbar.hidden ? tabbar.getBoundingClientRect().top : Infinity,
     toast ? toast.getBoundingClientRect().top : Infinity,
+    bar ? bar.getBoundingClientRect().top : Infinity,
   );
   const gap = 12;
   if (r.top < gap) window.scrollBy(0, r.top - gap);
@@ -616,6 +634,8 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   // 描き直しで候補や行が消えたら、品名の欄（一覧表では検索欄）へ戻す
   if (!el && /^(sug|sel)-/.test(f.key)) el = document.querySelector<HTMLElement>('#fName, #fSearch');
   if (!el && f.key.startsWith('ssug-')) el = document.querySelector<HTMLElement>('#fStore');
+  // 家族の操作や読み直しで選択が0件になり、削除の帯が消えたら、一覧表の検索欄へ戻す
+  if (!el && (f.key === 'delBtn' || f.key === 'clearSel')) el = document.querySelector<HTMLElement>('#fSearch');
   // 行が消えたら（家族の操作や読み直しで）、押せる隣の行（次、無ければ前）、それも無ければ見出しか品名の欄へ
   if (!el && f.key.startsWith('move-')) {
     const i = f.order.indexOf(f.key.slice(5));
@@ -662,6 +682,7 @@ function render() {
     syncForm();
   }
   screen.dataset.shell = ready && state.view !== 'home' ? `${state.phase}:${state.view}` : '';
+  syncDeleteBar();
 
   document.querySelectorAll<HTMLAnchorElement>('#tabbar a').forEach((a) => {
     if (a.dataset.view === state.view) a.setAttribute('aria-current', 'page');
@@ -741,6 +762,12 @@ screen.addEventListener('click', (e) => {
     void reload();
   } else if (action === 'relogin') {
     location.reload();
+  } else if (action === 'clearSelection') {
+    if (state.deleting) return;
+    state.selected.clear();
+    render();
+    // 押したボタンは帯ごと消えるので、検索欄へ移す
+    $<HTMLInputElement>('#fSearch').focus();
   } else if (action === 'delete') {
     const names = state.items.filter((x) => state.selected.has(x.id)).map((x) => esc(x.name));
     $('#confirmMsg').innerHTML = `次の${names.length}件を削除します。元に戻せません。<br><b>${names.join('、')}</b>`;
@@ -774,6 +801,12 @@ screen.addEventListener('input', (e) => {
     state.suggestClosed = false;
     renderSuggestOnly();
   }
+});
+
+// 一覧のチェックボックスへキーボードで移ったとき、下の帯やタブに隠れていたら見える位置まで動かす
+screen.addEventListener('focusin', (e) => {
+  const t = e.target as HTMLElement;
+  if (t.dataset.sel) ensureVisible(t);
 });
 
 // 品名の欄とお店の欄を行き来したら、その欄の候補に入れ替える。閉じた後は、行き来しただけでは開かない
