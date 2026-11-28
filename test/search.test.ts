@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchesQuery, toSearchKey } from '../src/shared/search';
+import { matchesQuery, pickSuggestions, toSearchKey } from '../src/shared/search';
 import { toNameKey } from '../src/shared/types';
 
 const item = (name: string, store: string | null = null) => ({ name, store });
@@ -42,5 +42,24 @@ describe('検索の一致判定', () => {
   it('検索は仮名を同一視するが、重複判定は区別する', () => {
     expect(toSearchKey('ギュウニュウ')).toBe(toSearchKey('ぎゅうにゅう'));
     expect(toNameKey('ギュウニュウ')).not.toBe(toNameKey('ぎゅうにゅう'));
+  });
+});
+
+describe('候補の選び方', () => {
+  const items = ['りんご1', 'みかん', 'りんご2', 'りんご3', 'りんご4', 'りんご5', 'りんご6'].map((n) => item(n));
+
+  it('渡された並びのまま先頭5件と、残りの件数', () => {
+    const r = pickSuggestions(items, 'りんご');
+    expect(r.shown.map((x) => x.name)).toEqual(['りんご1', 'りんご2', 'りんご3', 'りんご4', 'りんご5']);
+    expect(r.more).toBe(1);
+  });
+
+  it('5件以下なら残りは 0', () => {
+    expect(pickSuggestions(items, 'みかん')).toEqual({ shown: [item('みかん')], more: 0 });
+  });
+
+  it('一致なし・空白だけの検索語は候補なし', () => {
+    expect(pickSuggestions(items, 'ぶどう')).toEqual({ shown: [], more: 0 });
+    expect(pickSuggestions(items, '  ')).toEqual({ shown: [], more: 0 });
   });
 });

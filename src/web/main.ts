@@ -1,5 +1,5 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
-import { matchesQuery } from '../shared/search';
+import { pickSuggestions } from '../shared/search';
 import { request, type ApiResult } from './api';
 
 type View = 'home' | 'buy' | 'stock' | 'all';
@@ -27,6 +27,8 @@ const state = {
   howtoOpen: false,
   stale: false,
   allQuery: '',
+  // 候補を選んだ・Esc を押した後は、次に入力するまで候補の欄を閉じておく
+  suggestClosed: false,
   // 「入力に戻す」で別の画面へ移ったとき、移った先の入力欄に入れる内容
   restoreOnArrive: null as { name: string; store: string } | null,
 };
@@ -91,19 +93,20 @@ $('#toastBtn').addEventListener('click', () => {
 // ---- 読み上げ ----
 
 let lastAnnounced = '';
-// 件数は常設の通知領域の文言を書き換えて伝える（領域を作り直すと読み上げられないことがあるため）
+// 常設の通知領域の文言を書き換えて伝える（領域を作り直すと読み上げられないことがあるため）
+const say = (msg: string) => {
+  if (msg === lastAnnounced) return;
+  $('#sr').textContent = msg;
+  lastAnnounced = msg;
+};
+
+const currentQuery = () => (state.view === 'all' ? state.allQuery : state.draft.name).trim();
+const suggestionsOpen = () => state.phase === 'ready' && state.view !== 'home' && !state.suggestClosed && !!currentQuery();
+
 const announce = () => {
-  let msg = '';
-  const q = state.view === 'all' ? state.allQuery : state.draft.name;
-  const pool = state.view === 'all' ? state.items : state.items.filter((x) => x.status === state.view);
-  if (state.phase === 'ready' && state.view !== 'home') {
-    if (q.trim()) msg = `${pool.length} 件中 ${pool.filter((x) => matchesQuery(x, q)).length} 件`;
-    else if (lastAnnounced) msg = `絞り込みを解除しました。全 ${pool.length} 件`;
-  }
-  if (msg !== lastAnnounced) {
-    $('#sr').textContent = msg;
-    lastAnnounced = msg;
-  }
+  if (!suggestionsOpen()) return say('');
+  const { shown, more } = pickSuggestions(state.items, currentQuery());
+  say(shown.length ? `候補 ${shown.length + more} 件` : '候補はありません');
 };
 
 // ---- 書き込みの順番 ----
@@ -422,39 +425,44 @@ const rowButton = (x: Item, status: Status) => `<li><button type="button" class=
             aria-label="${esc(x.name)}${x.store ? `（${esc(x.store)}）` : ''}を${ACTION[status]}にする">
             ${nameAndStore(x)}<span class="mv ${status === 'buy' ? 'tostock' : 'tobuy'}" aria-hidden="true">${ACTION[status]}</span></button></li>`;
 
-// 入力のたびに描き直すのはこの部分だけ。入力欄は描き直さない
+// 下の一覧は絞り込まず全部見せる
 const listArea = (status: Status) => {
   const all = state.items.filter((x) => x.status === status);
-  const q = state.draft.name.trim();
-  if (!all.length && !q) {
+  if (!all.length) {
     return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>${LABEL[status]}は空です</p></div>`;
   }
-  const list = q ? all.filter((x) => matchesQuery(x, q)) : all;
   const otherName = status === 'buy' ? 'ストック' : 'お買い物リスト';
-  let head = q
-    ? `<p class="count">${all.length} 件中 ${list.length} 件</p>`
-    : `<p class="hint">タップすると「${ACTION[status]}」として${otherName}へ移ります</p>`;
-  if (q && !list.length) {
-    const same = state.items.find((x) => x.status !== status && toNameKey(x.name) === toNameKey(q));
-    head += same
-      ? isBusy(same)
-        ? `<p class="none">「${esc(same.name)}」は処理中です。少し待ってからお試しください</p>`
-        : `<p class="none">「${esc(same.name)}」は${LABEL[same.status]}にあります。追加すると${LABEL[status]}へ移ります</p>`
-      : `<p class="none">「${esc(q)}」はまだありません。追加ボタンで追加できます</p>`;
+  return `${staleBanner()}<p class="hint">タップすると「${ACTION[status]}」として${otherName}へ移ります</p>
+    <ul class="items">${all.map((x) => rowButton(x, status)).join('')}</ul>`;
+};
+
+const suggestionButton = (x: Item) => `<li><button type="button" class="sug" data-sug="${x.id}" data-focus="sug-${x.id}">
+    <span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}
+    ${isBusy(x) ? '<span class="tag busy">処理中</span>' : `<span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span>`}</button></li>`;
+
+// 入力のたびに描き直すのは候補の欄だけ。入力欄は描き直さない
+const suggestArea = () => {
+  if (!suggestionsOpen()) return '';
+  const q = currentQuery();
+  const { shown, more } = pickSuggestions(state.items, q);
+  if (!shown.length) {
+    const none = state.view === 'all' ? '一致する品物はありません' : `「${esc(q)}」はまだありません。追加ボタンで追加できます`;
+    return `<div class="suggest"><p class="none">${none}</p></div>`;
   }
-  return `${staleBanner()}${head}${list.length ? `<ul class="items">${list.map((x) => rowButton(x, status)).join('')}</ul>` : ''}`;
+  return `<div class="suggest"><ul aria-label="候補">${shown.map(suggestionButton).join('')}</ul>${more ? `<p class="more">ほか ${more} 件</p>` : ''}</div>`;
 };
 
 const listView = (status: Status) => `${crumb(LABEL[status])}<h1>${LABEL[status]}</h1>
     <form class="add" id="addForm" novalidate>
       <div class="row">
-        <label for="fName">品名（入力するとリストを絞り込みます）</label>
+        <label for="fName">品名（入力すると候補を出します）</label>
         <input class="name" id="fName" data-focus="fName" placeholder="品名で探す・追加" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.name)}" aria-describedby="fErr">
         <label for="fStore">お店（任意）</label>
         <input class="store" id="fStore" data-focus="fStore" placeholder="お店" autocomplete="off" enterkeyhint="done" value="${esc(state.draft.store)}">
         <button id="fBtn" data-focus="fBtn">追加</button>
       </div>
       <div class="err" id="fErr" aria-live="polite"></div>
+      <div id="suggestArea"></div>
     </form>
     <div id="listArea"></div>`;
 
@@ -462,27 +470,17 @@ const allArea = () => {
   if (!state.items.length) {
     return `${staleBanner()}<div class="empty"><img src="${IMG}emptyList.png" alt="" width="531" height="532"><p>まだ何も登録されていません</p></div>`;
   }
-  const q = state.allQuery.trim();
-  const list = q ? state.items.filter((x) => matchesQuery(x, q)) : state.items;
-  const shown = new Set(list.map((x) => x.id));
   const n = state.selected.size;
-  const hidden = [...state.selected].filter((id) => !shown.has(id)).length;
   return `${staleBanner()}
-    ${q ? `<p class="count">${state.items.length} 件中 ${list.length} 件</p>` : ''}
-    ${
-      list.length
-        ? `<ul class="items">${list
-            .map(
-              (x) => `<li><label class="rowbtn">
+    <ul class="items">${state.items
+      .map(
+        (x) => `<li id="row-${x.id}"><label class="rowbtn">
           <input type="checkbox" data-sel="${x.id}" data-focus="sel-${x.id}" ${state.selected.has(x.id) ? 'checked' : ''}>
           ${nameAndStore(x)}
           <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
-            )
-            .join('')}</ul>`
-        : `<p class="none">一致する品物はありません</p>`
-    }
+      )
+      .join('')}</ul>
     <button type="button" class="del" data-action="delete" data-focus="delBtn" ${n && !state.deleting ? '' : 'disabled'}>${state.deleting ? '削除中…' : `選んだ ${n} 件を削除`}</button>
-    ${hidden ? `<p class="limit">絞り込みで見えていない ${hidden} 件を含みます</p>` : ''}
     ${n >= LIMITS.deleteMax ? `<p class="limit">一度に削除できるのは ${LIMITS.deleteMax} 件までです</p>` : ''}`;
 };
 
@@ -490,6 +488,7 @@ const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
     <div class="add search-box">
       <label for="fSearch">品名・お店で探す</label>
       <input class="search" id="fSearch" data-focus="fSearch" type="search" placeholder="品名・お店で探す" autocomplete="off" enterkeyhint="search" value="${esc(state.allQuery)}">
+      <div id="suggestArea"></div>
     </div>
     <div id="allArea"></div>`;
 
@@ -524,7 +523,9 @@ const captureFocus = () => {
 
 const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   if (!f) return;
-  const el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
+  let el = document.querySelector<HTMLElement>(`[data-focus="${f.key}"]`);
+  // 描き直しで候補や行が消えたら、品名の欄（一覧表では検索欄）へ戻す
+  if (!el && /^(sug|sel)-/.test(f.key)) el = document.querySelector<HTMLElement>('#fName, #fSearch');
   // 同じ要素が残っているなら触らない（変換中の入力でカーソルを動かすと変換が途切れるため）
   if (!el || el === document.activeElement) return;
   if ((el as HTMLButtonElement).disabled) return;
@@ -555,6 +556,7 @@ function render() {
     if (screen.dataset.shell !== shell) screen.innerHTML = state.view === 'all' ? allView() : listView(state.view);
     if (state.view === 'all') $('#allArea').innerHTML = allArea();
     else $('#listArea').innerHTML = listArea(state.view);
+    $('#suggestArea').innerHTML = suggestArea();
     syncForm();
   }
   screen.dataset.shell = ready && state.view !== 'home' ? `${state.phase}:${state.view}` : '';
@@ -567,6 +569,30 @@ function render() {
   announce();
 }
 
+const pickSuggestion = (id: number) => {
+  const item = findItem(id);
+  if (!item) return;
+  state.suggestClosed = true;
+  if (state.view === 'all') {
+    render();
+    const row = document.getElementById(`row-${id}`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.add('flash');
+    setTimeout(() => document.getElementById(`row-${id}`)?.classList.remove('flash'), 2000);
+    row.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    // 色だけに頼らず、移動したことを読み上げで伝える
+    say(`「${item.name}」の位置に移動しました`);
+    return;
+  }
+  state.draft = { name: item.name, store: item.store ?? '' };
+  state.addError = '';
+  render();
+  const btn = $<HTMLButtonElement>('#fBtn');
+  // 別の追加の送信中で追加ボタンが押せないときは、品名の欄へ
+  (btn.disabled ? $<HTMLInputElement>('#fName') : btn).focus();
+};
+
 // ---- イベント ----
 
 const screen = $('#screen');
@@ -578,6 +604,11 @@ screen.addEventListener('click', (e) => {
     const id = Number(move.dataset.move);
     const item = findItem(id);
     if (item) setStatus(id, item.status === 'buy' ? 'stock' : 'buy', true);
+    return;
+  }
+  const sug = target.closest<HTMLElement>('[data-sug]');
+  if (sug) {
+    pickSuggestion(Number(sug.dataset.sug));
     return;
   }
   const action = target.closest<HTMLElement>('[data-action]')?.dataset.action;
@@ -601,11 +632,13 @@ screen.addEventListener('input', (e) => {
   if (t.id === 'fName') {
     state.draft.name = t.value;
     state.addError = '';
+    state.suggestClosed = false;
     render();
   } else if (t.id === 'fStore') {
     state.draft.store = t.value;
   } else if (t.id === 'fSearch') {
     state.allQuery = t.value;
+    state.suggestClosed = false;
     render();
   }
 });
@@ -634,7 +667,31 @@ screen.addEventListener('change', (e) => {
 
 // 一覧表の検索欄で Enter を押しても何もしない（フォームではないが、念のため送信を防ぐ）
 screen.addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).id === 'fSearch' && e.key === 'Enter') e.preventDefault();
+  // 日本語の変換中は、矢印キーや Esc・Enter を変換の操作に使うので触らない
+  if (e.isComposing || e.keyCode === 229) return;
+  const t = e.target as HTMLElement;
+  const isInput = t.id === 'fName' || t.id === 'fSearch';
+  if (t.id === 'fSearch' && e.key === 'Enter') e.preventDefault();
+  if (!isInput && !t.dataset.sug) return;
+  const field = document.querySelector<HTMLInputElement>('#fName, #fSearch');
+  const sugs = [...document.querySelectorAll<HTMLElement>('[data-sug]')];
+  if (e.key === 'Escape' && suggestionsOpen()) {
+    e.preventDefault();
+    state.suggestClosed = true;
+    render();
+    field?.focus();
+  } else if (e.key === 'ArrowDown') {
+    const i = isInput ? -1 : sugs.indexOf(t);
+    const next = sugs[i + 1];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
+  } else if (e.key === 'ArrowUp' && !isInput) {
+    e.preventDefault();
+    const i = sugs.indexOf(t);
+    (sugs[i - 1] ?? field)?.focus();
+  }
 });
 
 const dialog = $<HTMLDialogElement>('#confirm');
@@ -657,6 +714,7 @@ window.addEventListener('hashchange', () => {
   state.addError = '';
   state.draft.name = '';
   state.allQuery = '';
+  state.suggestClosed = false;
   if (state.restoreOnArrive) {
     state.draft = state.restoreOnArrive;
     state.restoreOnArrive = null;

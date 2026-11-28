@@ -15,3 +15,16 @@ export const matchesQuery = (item: { name: string; store: string | null }, query
   const fields = [toSearchKey(item.name), toSearchKey(item.store ?? '')];
   return terms.every((t) => fields.some((f) => f.includes(t)));
 };
+
+export const SUGGEST_MAX = 5;
+
+/** 一致する品物を、渡された並びのまま先頭 limit 件と、残りの件数で返す */
+export const pickSuggestions = <T extends { name: string; store: string | null }>(
+  items: T[],
+  query: string,
+  limit = SUGGEST_MAX,
+): { shown: T[]; more: number } => {
+  if (!splitTerms(query).length) return { shown: [], more: 0 };
+  const hit = items.filter((x) => matchesQuery(x, query));
+  return { shown: hit.slice(0, limit), more: Math.max(0, hit.length - limit) };
+};
