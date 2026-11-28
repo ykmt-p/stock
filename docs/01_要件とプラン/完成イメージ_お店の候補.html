@@ -63,6 +63,7 @@
       <li>「カルディ」と文字どおり同じに入れると、その候補は出ない</li>
       <li>候補を押すと、お店の欄に入り、品名が空なら品名の欄へフォーカスが移る</li>
       <li>品名の欄に戻ると、品名の候補に入れ替わる</li>
+      <li>品名の欄に「す」と入れても、お店が「スーパー」なだけの品物は出ない（品名だけで探す）</li>
       <li>お店の欄で下矢印キー → 候補へ、Esc → 閉じる</li>
     </ul>
     <h2>例のお店（品物の数）</h2>
@@ -105,7 +106,8 @@ const pickStores = (q) => {
 const pickItems = (q) => {
   const terms = searchKey(q).split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
-  return ITEMS.filter((x) => terms.every((t) => searchKey(x.n).includes(t) || searchKey(x.s ?? '').includes(t))).slice(0, 5);
+  // 追加欄の品名の欄では、品名だけで探す（お店はお店の欄の候補で探す）
+  return ITEMS.filter((x) => terms.every((t) => searchKey(x.n).includes(t))).slice(0, 5);
 };
 
 let field = 'name', closed = false, lastSaid = '';
