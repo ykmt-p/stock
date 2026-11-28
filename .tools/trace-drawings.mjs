@@ -2,7 +2,8 @@
 // 使い方: node .tools/trace-drawings.mjs <設定の JSON> <出力の JSON> [選んだ案の JSON]
 //   設定: [{ "key": "neko", "file": "元の絵/neko.jpg", "crop": [左, 上, 右, 下] }]（crop は 0〜1 の割合。名前の文字を外すのに使う）
 //   選んだ案: { "neko": 4, ... }（VARIANTS の番号）か、{ "neko": { "base": 4, "stroke": 0.8 } }（番号＋変えた値）。
-//   渡すと、その案を元に少しずつ変えた案を出す（1回目の選択には refine、2回目以降の選択には refineMore）
+//   渡すと、その案を元に少しずつ変えた案を出す（1回目の選択には refine、2回目以降の選択には refineMore、
+//   "mode": "clean" を付けると汚れの消し方を変えた refineClean）。選んだ案に無い子は出さない
 // 画像の読み込みは macOS の sips で BMP に変えて行う（追加の部品を入れずに済むため）。
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -74,6 +75,33 @@ const dropSmall = (bin, w, h, minArea) => {
       }
     }
     if (comp.length < minArea) for (const p of comp) bin[p] = 0;
+  }
+};
+
+// いちばん大きな線のかたまり（輪郭）の外にある、離れた汚れを消す。輪郭の内側にある目やひげは残る
+const dropOutside = (bin, w, h) => {
+  const seen = new Int32Array(w * h).fill(-1);
+  const comps = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!bin[i] || seen[i] >= 0) continue;
+    const pix = [i];
+    seen[i] = comps.length;
+    let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let k = 0; k < pix.length; k++) {
+      const p = pix[k], x = p % w, y = (p / w) | 0;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const xx = x + dx, yy = y + dy, q = yy * w + xx;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && bin[q] && seen[q] < 0) { seen[q] = comps.length; pix.push(q); }
+      }
+    }
+    comps.push({ pix, x0, y0, x1, y1 });
+  }
+  const main = comps.reduce((a, b) => (b.pix.length > a.pix.length ? b : a), comps[0]);
+  if (!main) return;
+  for (const c of comps) {
+    const inside = c.x0 >= main.x0 && c.x1 <= main.x1 && c.y0 >= main.y0 && c.y1 <= main.y1;
+    if (!inside) for (const p of c.pix) bin[p] = 0;
   }
 };
 
@@ -172,6 +200,17 @@ export const refineMore = (base) => {
   ];
 };
 
+// 線の周りの小さな点や汚れの消し方を変えた案
+// 汚れを大きさで消すと目のような小さな線から消えるので、輪郭の外にあるかどうかで消す
+export const refineClean = (base) => [
+  { ...base, id: 1, label: '選んだ案（そのまま）' },
+  { ...base, id: 2, label: '輪の外の汚れを消す', outside: true },
+  { ...base, id: 3, label: '輪の外の汚れと、小さな点を消す', outside: true, minScale: 4 },
+  { ...base, id: 4, label: '輪の外の汚れを消して、線を少し太く', outside: true, minScale: 4, stroke: (base.stroke ?? 0) + 0.5 },
+  { ...base, id: 5, label: '輪の外の汚れを消して、なめらかに', outside: true, minScale: 4, eps: base.eps + 0.6 },
+  { ...base, id: 6, label: '輪の外の汚れを消して、薄い線は拾わない', outside: true, t: base.t + 0.03 },
+];
+
 const trace = (img, ink, crop, v) => {
   const { w, h } = img;
   const [cl, ct, cr, cb] = [crop[0] * w, crop[1] * h, crop[2] * w, crop[3] * h].map(Math.round);
@@ -181,6 +220,7 @@ const trace = (img, ink, crop, v) => {
   if (v.grow) bin = morph(bin, cw, ch, true);
   if (v.shrink) bin = morph(bin, cw, ch, false);
   dropSmall(bin, cw, ch, Math.max(12, Math.round((cw * ch) / 4000)) * (v.minScale ?? 1));
+  if (v.outside) dropOutside(bin, cw, ch);
   // 線のある範囲だけを、余白を残して 100×100 に収める
   let x0 = cw, y0 = ch, x1 = 0, y1 = 0;
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (bin[y * cw + x]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
@@ -198,7 +238,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     const img = readBmp(join(base, c.file));
     const ink = inkMap(img);
     const p = picked?.[c.key];
+    if (picked && p === undefined) continue;
     const list = p === undefined ? VARIANTS
+      : p.mode === 'clean' ? refineClean({ ...VARIANTS.find((v) => v.id === p.base), ...p })
       : typeof p === 'number' ? refine(VARIANTS.find((v) => v.id === p))
       : refineMore({ ...VARIANTS.find((v) => v.id === p.base), ...p });
     result[c.key] = list.map((v) => ({ id: v.id, label: v.label, stroke: v.stroke ?? 0, d: trace(img, ink, c.crop ?? [0, 0, 1, 1], v) }));
