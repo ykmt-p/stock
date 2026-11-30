@@ -589,6 +589,8 @@ const adoptHousehold = async (householdId: number) => {
     // 読めなければ確かめようがないので、消しておく
   }
   if (stored !== String(householdId) || (memoHousehold !== null && memoHousehold !== householdId)) {
+    // 前の世帯のメモの画面が開いていたら閉じる
+    closeMemoDialogs();
     await resetMemos();
     try {
       localStorage.setItem(MEMO_HOUSEHOLD_KEY, String(householdId));
@@ -629,7 +631,10 @@ const refreshMe = async (): Promise<{ householdId: number } | null> => {
     await memoAuthFailure('not_member', r.email);
     return null;
   }
-  if (r.kind === 'expired') return null;
+  if (r.kind === 'expired') {
+    await memoAuthFailure('expired');
+    return null;
+  }
   return memoHousehold !== null ? { householdId: memoHousehold } : lastHousehold();
 };
 
@@ -646,6 +651,10 @@ const loadMemos = async () => {
     if (version !== memoWriteVersion) return;
     state.memos = r.data.memos;
     state.memosOffline = false;
+    // 大きく表示しているメモを家族が削除していたら、画像を外して知らせる
+    if (viewingId !== null && !state.memos.some((m) => m.id === viewingId)) showViewerGone();
+    // 圏外で表示できなかった画像は、電波が戻って一覧を読めたら読み直す
+    else if (viewingId !== null && !document.querySelector('#memoViewerImg')?.getAttribute('src')) void loadViewerImage(viewingId);
     if (memoHousehold === me.householdId) {
       saveMemoList(me.householdId, state.memos);
       void pruneMemoImages(me.householdId, state.memos);
@@ -1350,6 +1359,8 @@ const saveMemo = async () => {
   btn.textContent = '保存中…';
   setSheetMsg('');
   const d = draftMemo;
+  const gen = memoGen;
+  const household = memoHousehold;
   memoWriteStart();
   const r = d.mode === 'add'
     ? await request<{ memo: Memo }>('POST', `/api/memos?${new URLSearchParams({ cid: d.cid, title })}`, { raw: d.blob, type: 'image/jpeg' }, 30_000)
@@ -1362,11 +1373,15 @@ const saveMemo = async () => {
     $<HTMLButtonElement>('#memoCancel').disabled = false;
     btn.textContent = '保存';
   }
+  // 保存している間に世帯が変わった・ログインが切れたなら、結果は今の画面に反映しない
+  if (gen !== memoGen || household !== memoHousehold) {
+    memoWriteEnd();
+    return;
+  }
   if (r.kind === 'ok') {
     const memo = r.data.memo;
     state.memos = [memo, ...state.memos.filter((x) => x.id !== memo.id)].sort((a, b) => b.id - a.id);
-    const me = await meReady;
-    if (me && memoHousehold === me.householdId) saveMemoList(me.householdId, state.memos);
+    if (household !== null) saveMemoList(household, state.memos);
     if (current) closeSheet();
     if (viewer.open && viewingId === memo.id) $('#memoViewerTitle').textContent = memo.title || '（題名なし）';
     render();
@@ -1406,6 +1421,34 @@ $('#memoTitle').addEventListener('keydown', (e) => {
   }
 });
 
+const showViewerGone = () => {
+  $<HTMLImageElement>('#memoViewerImg').removeAttribute('src');
+  $('#memoViewerMsg').textContent = 'このメモは削除されています';
+};
+
+// 大きく表示する画像を読む。開いたときと、電波が戻ったとき・アプリを前に出したときに呼ぶ
+const loadViewerImage = async (id: number) => {
+  const img = $<HTMLImageElement>('#memoViewerImg');
+  const me = await meReady;
+  if (!me || viewingId !== id) return;
+  const r = await loadMemoImage(me.householdId, id, memoOffline());
+  if (viewingId !== id) return;
+  if (r.kind === 'ok') {
+    $('#memoViewerMsg').textContent = '';
+    img.onerror = () => {
+      $('#memoViewerMsg').textContent = 'この画像は表示できません';
+    };
+    img.src = r.url;
+  } else if (r.kind === 'missing') {
+    if (!img.getAttribute('src')) $('#memoViewerMsg').textContent = '電波が戻ると表示できます';
+  } else if (r.kind === 'gone' || r.kind === 'stale') {
+    showViewerGone();
+    if (r.kind === 'gone') void loadMemos();
+  } else if (r.kind === 'expired' || r.kind === 'not_member') {
+    await memoAuthFailure(r.kind);
+  }
+};
+
 const openMemoViewer = (id: number) => {
   const m = state.memos.find((x) => x.id === id);
   if (!m) return;
@@ -1416,24 +1459,7 @@ const openMemoViewer = (id: number) => {
   img.alt = m.title || 'メモの画像';
   $('#memoViewerMsg').textContent = '';
   viewer.showModal();
-  void (async () => {
-    const me = await meReady;
-    if (!me || viewingId !== id) return;
-    const r = await loadMemoImage(me.householdId, id, memoOffline());
-    if (viewingId !== id) return;
-    if (r.kind === 'ok') {
-      img.src = r.url;
-      img.onerror = () => {
-        $('#memoViewerMsg').textContent = 'この画像は表示できません';
-      };
-    } else if (r.kind === 'missing') $('#memoViewerMsg').textContent = '電波が戻ると表示できます';
-    else if (r.kind === 'gone') {
-      $('#memoViewerMsg').textContent = 'このメモは削除されています';
-      void loadMemos();
-    } else if (r.kind === 'expired' || r.kind === 'not_member') {
-      await memoAuthFailure(r.kind);
-    }
-  })();
+  void loadViewerImage(id);
 };
 
 $('#memoViewerClose').addEventListener('click', () => viewer.close());
@@ -1513,6 +1539,7 @@ document.addEventListener('visibilitychange', () => {
     // 世帯を確かめ直して、メモも読み直す（圏外の表示を解除し、家族の変更を反映する）
     meReady = refreshMe();
     void loadMemos();
+    if (viewingId !== null) void loadViewerImage(viewingId);
   }
 });
 // 電波が戻った合図。来ないこともあるので、送り直しの間隔（retryDelay）でも試す
@@ -1523,6 +1550,7 @@ window.addEventListener('online', () => {
   void reload();
   meReady = refreshMe();
   void loadMemos();
+  if (viewingId !== null) void loadViewerImage(viewingId);
 });
 
 // ---- 起動 ----

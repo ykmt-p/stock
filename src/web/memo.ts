@@ -120,11 +120,16 @@ export type ImageResult =
   | { kind: 'gone' }
   | { kind: 'stale' };
 
-const fromCache = async (householdId: number, id: number): Promise<ImageResult> => {
-  if (!('caches' in window)) return { kind: 'missing' };
+// 取り始めた後に、残したメモを消した・このメモが一覧から消えたなら、その画像は使わない
+const stillValid = (gen: number, id: number) => gen === storeGen && (!keepIds || keepIds.has(id));
+
+const fromCache = async (householdId: number, id: number, gen: number): Promise<ImageResult> => {
+  if (!stillValid(gen, id) || !('caches' in window)) return { kind: stillValid(gen, id) ? 'missing' : 'stale' };
   const hit = await (await caches.open(cacheName(householdId))).match(imagePath(id));
   if (!hit) return { kind: 'missing' };
-  const url = URL.createObjectURL(await hit.blob());
+  const blob = await hit.blob();
+  if (!stillValid(gen, id)) return { kind: 'stale' };
+  const url = URL.createObjectURL(blob);
   remember(id, url);
   return { kind: 'ok', url };
 };
@@ -141,12 +146,12 @@ const remember = (id: number, url: string) => {
  */
 export const loadMemoImage = async (householdId: number, id: number, offline: boolean): Promise<ImageResult> => {
   const gen = storeGen;
-  if (offline) return fromCache(householdId, id);
+  if (offline) return fromCache(householdId, id, gen);
   let res: Response;
   try {
     res = await fetch(imagePath(id), { credentials: 'same-origin', redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
   } catch {
-    return gen === storeGen ? fromCache(householdId, id) : { kind: 'stale' };
+    return fromCache(householdId, id, gen);
   }
   if (res.type === 'opaqueredirect' || res.status === 401) return { kind: 'expired' };
   if (res.status === 403) {
@@ -154,22 +159,27 @@ export const loadMemoImage = async (householdId: number, id: number, offline: bo
     return body?.error?.code === 'not_member' ? { kind: 'not_member' } : { kind: 'expired' };
   }
   if (res.status === 404) return { kind: 'gone' };
-  if (!res.ok || !(res.headers.get('Content-Type') ?? '').startsWith('image/')) {
-    return gen === storeGen ? fromCache(householdId, id) : { kind: 'stale' };
+  if (!res.ok || !(res.headers.get('Content-Type') ?? '').startsWith('image/')) return fromCache(householdId, id, gen);
+  let blob: Blob;
+  try {
+    blob = await res.blob();
+  } catch {
+    // 受信の途中で通信が切れた
+    return fromCache(householdId, id, gen);
   }
-  const blob = await res.blob();
   // 取りに行っている間に、残したメモを消した・このメモが一覧から消えたなら、表示も保存もしない
-  if (gen !== storeGen || (keepIds && !keepIds.has(id))) return { kind: 'stale' };
+  if (!stillValid(gen, id)) return { kind: 'stale' };
   if ('caches' in window) {
     try {
       const cache = await caches.open(cacheName(householdId));
       await cache.put(imagePath(id), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } }));
-      if (gen !== storeGen) await cache.delete(imagePath(id));
+      // 残している間に消されたなら、残したものも消す
+      if (!stillValid(gen, id)) await cache.delete(imagePath(id));
     } catch {
       // 残せなくても表示は続ける
     }
   }
-  if (gen !== storeGen) return { kind: 'stale' };
+  if (!stillValid(gen, id)) return { kind: 'stale' };
   const url = URL.createObjectURL(blob);
   remember(id, url);
   return { kind: 'ok', url };
