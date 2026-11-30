@@ -102,11 +102,9 @@
   <aside class="panel">
     <h2>この資料について</h2>
     <p>実装後のスクショメモの姿です（確認事項は推奨案：題名あり・タブに「メモ」・長い辺1600pxに縮める・300枚まで）。レシピやチラシのスクショを保存し、家族で見られるようにするだけのシンプルな機能です。保存はされず、再読み込みで元に戻ります。</p>
-    <h2>メモ画面への行き方（2案）</h2>
-    <div id="navModes">
-      <button data-nav="tab" class="on">A. タブに「メモ」を足す（5つ）</button>
-      <button data-nav="home">B. ホームから行く（タブは4つのまま）</button>
-    </div>
+    <h2>メモ画面への行き方</h2>
+    <p>下のタブの「メモ」と、ホームのいちばん下の「メモ」のカードの、どちらからでも開けます。</p>
+    <div id="navModes"><button data-nav="tab" class="on">メモの画面</button><button data-nav="home">ホーム</button></div>
     <h2>状態を切り替える</h2>
     <div id="modes"><button data-mode="some" class="on">メモがある</button><button data-mode="none">メモがない</button></div>
     <h2>試してほしいこと</h2>
@@ -147,7 +145,7 @@ const plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const emptyArt = ch('hitode', null, 0);
 
 function tabs() {
-  const list = nav === 'tab' ? ['home', 'buy', 'stock', 'memo', 'all'] : ['home', 'buy', 'stock', 'all'];
+  const list = ['home', 'buy', 'stock', 'memo', 'all'];
   $('#tabbar').style.gridTemplateColumns = `repeat(${list.length},1fr)`;
   $('#tabbar').innerHTML = list.map((k) => `<button type="button" data-go="${k}" class="${view === k ? 'on' : ''}">${svg(k)}${LABEL[k]}</button>`).join('');
 }
@@ -161,7 +159,7 @@ function memoGrid() {
 function render() {
   tabs();
   if (view === 'memo') {
-    $('#screen').innerHTML = `${nav === 'home' ? '<div class="crumb">ホーム › メモ</div>' : ''}<h1>メモ</h1>
+    $('#screen').innerHTML = `<div class="crumb">ホーム › メモ</div><h1>メモ</h1>
       <button type="button" class="add-memo" id="addMemo">${plus}スクショを追加</button>
       <p class="hint">保存したメモは家族全員で見られます（${memos.length}件）</p>${memoGrid()}`;
   } else if (view === 'home') {
@@ -171,7 +169,7 @@ function render() {
       <div class="row"><span>卵</span><button class="buy">買った</button></div><div class="row"><span>豆腐</span><button class="buy">買った</button></div>
       <div class="shop"><i style="background:rgb(202,226,227)"></i>お店の指定なし<small style="font-weight:400;color:var(--sub)">1件</small></div>
       <div class="row"><span>牛乳</span><button class="buy">買った</button></div>
-      ${nav === 'home' ? `<button type="button" class="home-memo" data-go="memo" style="width:100%;font:inherit;color:inherit;text-align:left"><span><b style="font-size:14px">メモ</b><br><small style="color:var(--sub);font-size:12px">${memos.length}件・最近のスクショ</small></span><span class="thumbs">${memos.slice(0, 3).map((m) => `<img src="${m.src}" alt="">`).join('')}</span></button>` : ''}
+      ${true ? `<button type="button" class="home-memo" data-go="memo" style="width:100%;font:inherit;color:inherit;text-align:left"><span><b style="font-size:14px">メモ</b><br><small style="color:var(--sub);font-size:12px">${memos.length}件・最近のスクショ</small></span><span class="thumbs">${memos.slice(0, 3).map((m) => `<img src="${m.src}" alt="">`).join('')}</span></button>` : ''}
       <p style="text-align:center;font-size:11px;color:var(--sub);margin-top:16px">（ホームのほかの部分は今のまま）</p>`;
   } else {
     $('#screen').innerHTML = `<h1>${LABEL[view]}</h1><p class="hint">（この資料ではメモ以外の画面は省略しています）</p>`;
