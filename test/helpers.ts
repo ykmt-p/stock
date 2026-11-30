@@ -34,6 +34,8 @@ export const STRANGER = 'stranger@example.com';
 
 export const resetDb = async () => {
   await testEnv.DB.batch([
+    testEnv.DB.prepare('DELETE FROM memos'),
+    testEnv.DB.prepare('DELETE FROM memo_sweeps'),
     testEnv.DB.prepare('DELETE FROM items'),
     testEnv.DB.prepare('DELETE FROM members'),
     testEnv.DB.prepare('DELETE FROM households'),

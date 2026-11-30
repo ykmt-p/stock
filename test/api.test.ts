@@ -39,7 +39,7 @@ describe('認証', () => {
   it('メールアドレスの大文字小文字は区別しない', async () => {
     const r = await call('GET', '/api/me', { as: 'Alice@Example.COM' });
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ email: ALICE, displayName: 'アリス', householdName: 'わが家' });
+    expect(r.json).toEqual({ email: ALICE, displayName: 'アリス', householdId: 1, householdName: 'わが家' });
   });
 
   it('本番で DEV_AUTH_EMAIL が設定されていたら、トークンが正しくても 500 で動かない', async () => {

@@ -56,3 +56,52 @@ export const readJson = async (req: Request): Promise<unknown> => {
     throw invalid('入力が正しくありません');
   }
 };
+
+// ---- スクショメモ ----
+
+export const parseMemoTitle = (v: unknown): string => {
+  if (v === undefined || v === null) return '';
+  if (typeof v !== 'string') throw invalid('題名の入力が正しくありません');
+  const title = v.trim();
+  if (charLength(title) > LIMITS.memoTitleMax) throw invalid(`題名は${LIMITS.memoTitleMax}文字以内で入力してください`);
+  return title;
+};
+
+export const parseRename = (body: unknown): string => {
+  if (!isObject(body)) throw invalid('入力が正しくありません');
+  return parseMemoTitle(body.title);
+};
+
+// 端末が保存の操作ごとに作る識別子。送り直しで同じメモを返すのに使う
+export const parseCid = (v: string | undefined): string => {
+  if (!v || !/^[A-Za-z0-9-]{8,64}$/.test(v)) throw invalid('保存の指定が正しくありません');
+  return v;
+};
+
+// 申告された長さに頼らず、読みながら数えて、上限を超えたらその時点でやめる
+export const readLimitedBody = async (req: Request, max: number): Promise<Uint8Array> => {
+  const tooLarge = () => new ApiError(413, 'too_large', '画像が大きすぎます');
+  const declared = Number(req.headers.get('Content-Length') ?? '');
+  if (Number.isFinite(declared) && declared > max) throw tooLarge();
+  if (!req.body) throw invalid('画像がありません');
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out;
+};

@@ -20,6 +20,8 @@ export const sameOriginJsonOnly: MiddlewareHandler<AppEnv> = async (c, next) => 
   }
 
   const type = (c.req.header('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase();
+  // JSON 以外を受け付けるのは、スクショメモの画像の送信だけ（送信元の検査は上で済ませている）
+  if (c.req.method === 'POST' && new URL(c.req.url).pathname === '/api/memos' && type === 'image/jpeg') return next();
   if (type !== 'application/json') {
     throw new ApiError(415, 'unsupported_media_type', 'JSON で送ってください');
   }

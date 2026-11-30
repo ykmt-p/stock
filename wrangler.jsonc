@@ -17,6 +17,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // スクショメモの画像の置き場所。公開せず、API が世帯を確かめてから返す
+  "r2_buckets": [{ "binding": "MEMOS", "bucket_name": "stock-memos" }],
   "vars": {
     "ENVIRONMENT": "production",
     // Cloudflare Zero Trust のチームのドメイン（例: https://example.cloudflareaccess.com）
@@ -38,7 +40,8 @@
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }
-      ]
+      ],
+      "r2_buckets": [{ "binding": "MEMOS", "bucket_name": "stock-memos-local" }]
     }
   }
 }
