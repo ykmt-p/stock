@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "stock",
-      "database_id": "a2bc6773-0821-4539-858b-addeaac1f158",
+      "database_id": "69aeb717-9b55-4f4b-9194-60cb00342ff8",
       "migrations_dir": "migrations"
     }
   ],
