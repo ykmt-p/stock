@@ -9,7 +9,8 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+      // 消すのは画面のファイルの古い版だけ。メモの画像（stock-memos-）はアプリが管理しているので触らない
+      for (const key of await caches.keys()) if (key.startsWith('stock-shell-') && key !== CACHE) await caches.delete(key);
       await self.clients.claim();
     })(),
   );

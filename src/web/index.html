@@ -27,6 +27,7 @@
       <a href="#home" data-view="home"><span data-ch="kuma" data-ch-back="rgba(240,164,58,.6)"></span>ホーム</a>
       <a href="#buy" data-view="buy"><span data-ch="neko" data-ch-back="rgb(202,226,227)"></span>買い物</a>
       <a href="#stock" data-view="stock"><span data-ch="rakko" data-ch-back="rgb(247,206,208)"></span>ストック</a>
+      <a href="#memo" data-view="memo"><span data-ch="hitode" data-ch-back="#dcefd9"></span>メモ</a>
       <a href="#all" data-view="all"><span data-ch="kirin" data-ch-back="rgba(248,196,87,.8)"></span>一覧表</a>
     </nav>
     <div class="sr-only" id="sr" aria-live="polite"></div>
@@ -36,6 +37,33 @@
       <button type="button" id="toastBtn" tabindex="-1">元に戻す</button>
     </div>
   </div>
+  <input type="file" id="memoFile" accept="image/*" hidden>
+  <dialog id="memoSheet" class="memo-sheet" aria-labelledby="memoSheetTitle">
+    <h2 id="memoSheetTitle">メモを追加</h2>
+    <img id="memoPreview" class="memo-preview" alt="">
+    <label for="memoTitle">題名（なくてもかまいません）</label>
+    <input type="text" id="memoTitle" maxlength="40" placeholder="例：肉じゃがのレシピ" autocomplete="off" enterkeyhint="done">
+    <p id="memoSheetMsg" class="memo-msg" role="alert"></p>
+    <div class="dialog-btns">
+      <button type="button" id="memoCancel">やめる</button>
+      <button type="button" class="primary" id="memoSave">保存</button>
+    </div>
+  </dialog>
+  <dialog id="memoViewer" class="memo-viewer" aria-labelledby="memoViewerTitle">
+    <div class="memo-viewer-bar"><b id="memoViewerTitle"></b><button type="button" id="memoViewerClose">閉じる</button></div>
+    <div class="memo-viewer-img"><img id="memoViewerImg" alt=""><p id="memoViewerMsg" class="memo-msg"></p></div>
+    <div class="memo-viewer-foot">
+      <button type="button" id="memoRename">題名を変える</button>
+      <button type="button" class="danger" id="memoDelete">削除</button>
+    </div>
+  </dialog>
+  <dialog id="memoConfirm" aria-labelledby="memoConfirmMsg">
+    <p id="memoConfirmMsg">このメモを削除します。元に戻せません。</p>
+    <div class="dialog-btns">
+      <button type="button" id="memoConfirmNo">やめる</button>
+      <button type="button" class="danger" id="memoConfirmYes">削除する</button>
+    </div>
+  </dialog>
   <dialog id="confirm" aria-labelledby="confirmMsg">
     <p id="confirmMsg"></p>
     <div class="dialog-btns">

@@ -1,4 +1,4 @@
-import { LIMITS, charLength, toNameKey, type Item, type Me, type Status } from '../shared/types';
+import { LIMITS, charLength, toNameKey, type Item, type Me, type Memo, type Status } from '../shared/types';
 import { groupByStore } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
 import { pickStoreSuggestions } from '../shared/storeSuggestions';
@@ -8,11 +8,14 @@ import {
   applyOps, clearStored, dropOp, hasOldOp, loadCachedItems, loadOutbox, newOpId, newTempId, remapTempId, retryDelay,
   saveCachedItems, saveOutbox, type Op,
 } from './outbox';
+import {
+  clearMemoStore, imagePath, loadMemoImage, loadMemoList, newCid, pruneMemoImages, resizeImage, saveMemoList,
+} from './memo';
 
-type View = 'home' | 'buy' | 'stock' | 'all';
+type View = 'home' | 'buy' | 'stock' | 'memo' | 'all';
 type Phase = 'loading' | 'ready' | 'expired' | 'notMember' | 'loadFailed';
 
-const VIEWS: View[] = ['home', 'buy', 'stock', 'all'];
+const VIEWS: View[] = ['home', 'buy', 'stock', 'memo', 'all'];
 const LABEL: Record<Status, string> = { buy: 'お買い物リスト', stock: 'ストックリスト' };
 const ACTION: Record<Status, string> = { buy: '買った', stock: '使い切った' };
 const UNDO_MS = 5000;
@@ -35,6 +38,10 @@ const state = {
   // 開いたときに読み込めず、端末に覚えておいた一覧を出しているときの、その一覧を読み込んだ時刻
   cachedAt: null as number | null,
   unsentOpen: false,
+  // スクショメモ。memosOffline は、通信できず端末に残した一覧を出しているとき
+  memos: [] as Memo[],
+  memosLoaded: false,
+  memosOffline: false,
   selected: new Set<number>(),
   howtoOpen: false,
   stale: false,
@@ -242,6 +249,7 @@ const reload = async (): Promise<void> => {
     state.notMemberEmail = r.email ?? '';
     setOutbox([]);
     clearStored();
+    void clearMemoStore();
   } else if (state.phase === 'loading' || state.phase === 'loadFailed') {
     // 開いたときに読み込めなければ、端末に覚えておいた一覧に、送れていない操作を重ねて出す
     const cached = r.kind === 'unknown' ? loadCachedItems() : null;
@@ -369,6 +377,7 @@ const pump = () => {
           state.notMemberEmail = r.email ?? '';
           setOutbox([]);
           clearStored();
+          void clearMemoStore();
           hideToast();
           render();
           return;
@@ -543,6 +552,110 @@ const deleteSelected = () => {
   });
 };
 
+// ---- スクショメモ ----
+
+const MEMO_HOUSEHOLD_KEY = 'stock.memoHousehold';
+let memoListRequest = 0;
+// ログインした人の世帯。端末に残したメモを世帯ごとに分けるのに使う。
+// 圏外で開いたときは確かめられないので、最後に確かめられた世帯を使う（その端末で表示したメモに限られる）
+let meReady: Promise<{ householdId: number } | null> = Promise.resolve(null);
+const lastHousehold = () => {
+  try {
+    const v = Number(localStorage.getItem(MEMO_HOUSEHOLD_KEY));
+    return Number.isSafeInteger(v) && v > 0 ? { householdId: v } : null;
+  } catch {
+    return null;
+  }
+};
+
+// ログインした人の世帯が前と違ったら、端末に残したメモを消す（ほかの世帯のメモを見せないため）
+const checkMemoHousehold = async (householdId: number) => {
+  let prev: string | null = null;
+  try {
+    prev = localStorage.getItem(MEMO_HOUSEHOLD_KEY);
+  } catch {
+    // 読めなければ確かめようがないので、消しておく
+  }
+  if (prev !== String(householdId)) {
+    await clearMemoStore();
+    try {
+      localStorage.setItem(MEMO_HOUSEHOLD_KEY, String(householdId));
+    } catch {
+      // 残せなくても続ける
+    }
+  }
+};
+
+const loadMemos = async () => {
+  const me = await meReady;
+  if (!me) return;
+  const requestId = ++memoListRequest;
+  const r = await request<{ memos: Memo[] }>('GET', '/api/memos');
+  if (requestId !== memoListRequest) return;
+  if (r.kind === 'ok') {
+    state.memos = r.data.memos;
+    state.memosOffline = false;
+    saveMemoList(me.householdId, state.memos);
+    void pruneMemoImages(me.householdId, state.memos);
+  } else if (r.kind === 'unknown') {
+    // 通信できなければ、端末に残した一覧を出す（ログイン切れのときは出さない）
+    // 画面に出ている一覧のほうが新しければ、そのまま使う
+    const cached = loadMemoList(me.householdId);
+    if (cached && !state.memosLoaded) state.memos = cached.memos;
+    state.memosOffline = true;
+  } else if (r.kind === 'expired') {
+    state.phase = 'expired';
+  } else if (r.code === 'not_member') {
+    state.phase = 'notMember';
+    state.notMemberEmail = r.email ?? '';
+    await clearMemoStore();
+  }
+  state.memosLoaded = true;
+  render();
+};
+
+const memoOffline = () => state.offline || state.memosOffline;
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+};
+const memoThumb = (m: Memo, cls = 'memo-img') =>
+  `<img class="${cls}" data-memo-img="${m.id}" alt="" width="${m.width}" height="${m.height}" decoding="async">`;
+
+// 画面に入った画像から読む（一覧を開くたびに全部を読まないため）
+const imageObserver = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        imageObserver?.unobserve(e.target);
+        void fillMemoImage(e.target as HTMLImageElement);
+      }
+    }, { rootMargin: '200px' })
+  : null;
+
+const fillMemoImage = async (img: HTMLImageElement) => {
+  const me = await meReady;
+  if (!me) return;
+  const id = Number(img.dataset.memoImg);
+  const r = await loadMemoImage(me.householdId, id, memoOffline());
+  if (r.kind === 'ok') {
+    img.src = r.url;
+    img.onerror = () => img.closest('.memo')?.classList.add('broken');
+  } else if (r.kind === 'missing') {
+    img.closest('.memo, .home-memo')?.classList.add('missing');
+  } else if (r.kind === 'expired') {
+    state.phase = 'expired';
+    render();
+  }
+};
+
+const hydrateMemoImages = () => {
+  document.querySelectorAll<HTMLImageElement>('img[data-memo-img]:not([src])').forEach((img) => {
+    if (imageObserver) imageObserver.observe(img);
+    else void fillMemoImage(img);
+  });
+};
+
 // ---- 画面 ----
 
 const logo = () => `<div class="logo">STOCK${drawCharacter('kamome', { bold: 1.2, className: 'logo-ch' })}</div>`;
@@ -623,6 +736,7 @@ const homeView = () => {
       <a class="home-card stock" href="#stock"><small>ストック</small><b>${ns}件</b></a>
       <a class="home-card all" href="#all"><small>一覧表</small><b>${state.items.length}件</b></a>
     </div>
+    ${homeMemoCard()}
     <div class="parade">${PARADE.map((key) => drawCharacter(key, { bold: 1.5 })).join('')}</div>
     ${state.me ? `<p class="foot">${esc(state.me.householdName)}・${esc(state.me.displayName)} さん</p>` : ''}`;
 };
@@ -721,6 +835,30 @@ const syncDeleteBar = () => {
   const bar = document.querySelector<HTMLElement>('#delbar');
   document.documentElement.style.setProperty('--delbar-h', `${bar ? bar.offsetHeight : 0}px`);
 };
+
+const memoView = () => `${crumb('メモ')}<h1>メモ</h1>
+    <button type="button" class="add-memo" data-action="addMemo" data-focus="addMemo">${addIcon}スクショを追加</button>
+    ${staleBanner()}${state.memosOffline && !state.offline ? '<div class="banner offline" role="status">電波がありません。前に見たメモだけ表示しています</div>' : ''}
+    ${
+      !state.memosLoaded
+        ? '<p class="loading">読み込み中…</p>'
+        : state.memos.length
+          ? `<p class="hint">保存したメモは家族全員で見られます（${state.memos.length}件）</p>
+            <ul class="memo-grid">${state.memos
+              .map(
+                (m) => `<li><button type="button" class="memo" data-memo-open="${m.id}" data-focus="memo-${m.id}" aria-label="${esc(m.title || '題名なし')}（${formatDate(m.createdAt)}）を大きく表示">
+                  ${memoThumb(m)}<span class="memo-missing" aria-hidden="true">電波が戻ると表示できます</span>
+                  <span class="cap"><b>${m.title ? esc(m.title) : '（題名なし）'}</b><small>${formatDate(m.createdAt)}${m.createdBy ? `・${esc(m.createdBy)}` : ''}</small></span></button></li>`,
+              )
+              .join('')}</ul>`
+          : `<div class="empty">${emptyArt('hitode')}<p>メモはまだありません</p><p class="small">レシピやチラシのスクショを保存できます</p></div>`
+    }`;
+
+const addIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>';
+
+// ホームのいちばん下の「メモ」のカード。件数と最近の3枚
+const homeMemoCard = () => `<a class="home-memo" href="#memo"><span><b>メモ</b><small>${state.memos.length}件${state.memos.length ? '・最近のスクショ' : '・スクショを保存できます'}</small></span>
+    <span class="thumbs" aria-hidden="true">${state.memos.slice(0, 3).map((m) => memoThumb(m, 'memo-thumb')).join('')}</span></a>`;
 
 const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
     <div class="add search-box">
@@ -824,6 +962,7 @@ function render() {
   else if (state.phase === 'loadFailed')
     screen.innerHTML = noticeView('読み込めませんでした', '通信を確認して、もう一度お試しください。', { action: 'reload', label: '読み直す' });
   else if (state.view === 'home') screen.innerHTML = homeView();
+  else if (state.view === 'memo') screen.innerHTML = memoView();
   else {
     // 同じ画面のままなら入力欄の要素は残す（変換中の入力やカーソル位置を保つため）
     const shell = `${state.phase}:${state.view}`;
@@ -833,10 +972,11 @@ function render() {
     $('#suggestArea').innerHTML = suggestArea();
     syncForm();
   }
-  screen.dataset.shell = ready && state.view !== 'home' ? `${state.phase}:${state.view}` : '';
+  screen.dataset.shell = ready && state.view !== 'home' && state.view !== 'memo' ? `${state.phase}:${state.view}` : '';
   const ua = document.querySelector<HTMLElement>('#unsentArea');
   if (ua) ua.innerHTML = ready ? unsentBlock() : '';
   syncDeleteBar();
+  if (ready) hydrateMemoImages();
 
   document.querySelectorAll<HTMLAnchorElement>('#tabbar a').forEach((a) => {
     if (a.dataset.view === state.view) a.setAttribute('aria-current', 'page');
@@ -898,6 +1038,11 @@ screen.addEventListener('click', (e) => {
     if (item) setStatus(id, item.status === 'buy' ? 'stock' : 'buy', true);
     return;
   }
+  const memoBtn = target.closest<HTMLElement>('[data-memo-open]');
+  if (memoBtn) {
+    openMemoViewer(Number(memoBtn.dataset.memoOpen));
+    return;
+  }
   const sug = target.closest<HTMLElement>('[data-sug]');
   if (sug) {
     pickSuggestion(Number(sug.dataset.sug));
@@ -914,6 +1059,12 @@ screen.addEventListener('click', (e) => {
     render();
   } else if (action === 'reload') {
     void reload();
+  } else if (action === 'addMemo') {
+    if (memoOffline()) {
+      showToast('電波が戻ってから保存できます', { error: true });
+      return;
+    }
+    $<HTMLInputElement>('#memoFile').click();
   } else if (action === 'unsent') {
     state.unsentOpen = !state.unsentOpen;
     render();
@@ -1048,6 +1199,204 @@ dialog.addEventListener('close', () => {
   }, 0);
 });
 
+// ---- スクショメモの追加・表示・題名・削除 ----
+
+const sheet = $<HTMLDialogElement>('#memoSheet');
+const viewer = $<HTMLDialogElement>('#memoViewer');
+const memoConfirm = $<HTMLDialogElement>('#memoConfirm');
+// 開いている追加・題名の変更の内容。cid は、送り直しても同じメモになるよう、同じ操作の間は変えない
+let draftMemo: { mode: 'add'; blob: Blob; cid: string; previewUrl: string } | { mode: 'rename'; id: number } | null = null;
+let viewingId: number | null = null;
+let memoSaving = false;
+
+const setSheetMsg = (msg: string) => {
+  $('#memoSheetMsg').textContent = msg;
+};
+const closeSheet = () => {
+  if (draftMemo?.mode === 'add') URL.revokeObjectURL(draftMemo.previewUrl);
+  draftMemo = null;
+  memoSaving = false;
+  if (sheet.open) sheet.close();
+};
+
+$<HTMLInputElement>('#memoFile').addEventListener('change', async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  let resized: Awaited<ReturnType<typeof resizeImage>>;
+  try {
+    resized = await resizeImage(file);
+  } catch {
+    showToast('この画像は読み込めませんでした', { error: true });
+    return;
+  }
+  draftMemo = { mode: 'add', blob: resized.blob, cid: newCid(), previewUrl: URL.createObjectURL(resized.blob) };
+  $('#memoSheetTitle').textContent = 'メモを追加';
+  const preview = $<HTMLImageElement>('#memoPreview');
+  preview.hidden = false;
+  preview.src = draftMemo.previewUrl;
+  $<HTMLInputElement>('#memoTitle').value = '';
+  $('#memoSave').textContent = '保存';
+  setSheetMsg('');
+  sheet.showModal();
+  $<HTMLInputElement>('#memoTitle').focus();
+});
+
+const openRename = (id: number) => {
+  const m = state.memos.find((x) => x.id === id);
+  if (!m) return;
+  if (memoOffline()) {
+    showToast('電波が戻ってから保存できます', { error: true });
+    return;
+  }
+  draftMemo = { mode: 'rename', id };
+  $('#memoSheetTitle').textContent = '題名を変える';
+  $<HTMLImageElement>('#memoPreview').hidden = true;
+  $<HTMLInputElement>('#memoTitle').value = m.title;
+  $('#memoSave').textContent = '保存';
+  setSheetMsg('');
+  sheet.showModal();
+  $<HTMLInputElement>('#memoTitle').focus();
+};
+
+const saveMemo = async () => {
+  if (!draftMemo || memoSaving) return;
+  const title = $<HTMLInputElement>('#memoTitle').value.trim();
+  if (charLength(title) > LIMITS.memoTitleMax) {
+    setSheetMsg(`題名は${LIMITS.memoTitleMax}文字以内で入力してください`);
+    return;
+  }
+  memoSaving = true;
+  const btn = $<HTMLButtonElement>('#memoSave');
+  btn.disabled = true;
+  btn.textContent = '保存中…';
+  setSheetMsg('');
+  const d = draftMemo;
+  const r = d.mode === 'add'
+    ? await request<{ memo: Memo }>('POST', `/api/memos?${new URLSearchParams({ cid: d.cid, title })}`, { raw: d.blob, type: 'image/jpeg' }, 30_000)
+    : await request<{ memo: Memo }>('PATCH', `/api/memos/${d.id}`, { title });
+  memoSaving = false;
+  btn.disabled = false;
+  btn.textContent = '保存';
+  if (r.kind === 'ok') {
+    const memo = r.data.memo;
+    state.memos = [memo, ...state.memos.filter((x) => x.id !== memo.id)].sort((a, b) => b.id - a.id);
+    const me = await meReady;
+    if (me) saveMemoList(me.householdId, state.memos);
+    closeSheet();
+    if (viewer.open && viewingId === memo.id) $('#memoViewerTitle').textContent = memo.title || '（題名なし）';
+    render();
+    showToast(d.mode === 'add' ? 'メモを保存しました' : '題名を変えました');
+    return;
+  }
+  if (r.kind === 'unknown') {
+    // 保存できたかどうか分からない。入力は残し、同じ cid で送り直せるようにする
+    setSheetMsg('保存できたか確認できませんでした。電波を確かめて、もう一度保存してください');
+    btn.textContent = 'もう一度保存';
+    void loadMemos();
+    return;
+  }
+  if (r.kind === 'expired') {
+    closeSheet();
+    state.phase = 'expired';
+    render();
+    return;
+  }
+  if (r.code === 'gone' && d.mode === 'add') d.cid = newCid();
+  setSheetMsg(r.message);
+};
+
+$('#memoSave').addEventListener('click', () => void saveMemo());
+$('#memoCancel').addEventListener('click', closeSheet);
+sheet.addEventListener('close', () => {
+  if (draftMemo) closeSheet();
+});
+$('#memoTitle').addEventListener('keydown', (e) => {
+  if ((e as KeyboardEvent).key === 'Enter' && !(e as KeyboardEvent).isComposing) {
+    e.preventDefault();
+    void saveMemo();
+  }
+});
+
+const openMemoViewer = (id: number) => {
+  const m = state.memos.find((x) => x.id === id);
+  if (!m) return;
+  viewingId = id;
+  $('#memoViewerTitle').textContent = m.title || '（題名なし）';
+  const img = $<HTMLImageElement>('#memoViewerImg');
+  img.removeAttribute('src');
+  img.alt = m.title || 'メモの画像';
+  $('#memoViewerMsg').textContent = '';
+  viewer.showModal();
+  void (async () => {
+    const me = await meReady;
+    if (!me || viewingId !== id) return;
+    const r = await loadMemoImage(me.householdId, id, memoOffline());
+    if (viewingId !== id) return;
+    if (r.kind === 'ok') {
+      img.src = r.url;
+      img.onerror = () => {
+        $('#memoViewerMsg').textContent = 'この画像は表示できません';
+      };
+    } else if (r.kind === 'missing') $('#memoViewerMsg').textContent = '電波が戻ると表示できます';
+    else if (r.kind === 'gone') {
+      $('#memoViewerMsg').textContent = 'このメモは削除されています';
+      void loadMemos();
+    } else if (r.kind === 'expired') {
+      viewer.close();
+      state.phase = 'expired';
+      render();
+    }
+  })();
+};
+
+$('#memoViewerClose').addEventListener('click', () => viewer.close());
+viewer.addEventListener('close', () => {
+  const id = viewingId;
+  viewingId = null;
+  // 開く前に押したメモへフォーカスを戻す
+  if (id !== null) document.querySelector<HTMLElement>(`[data-memo-open="${id}"]`)?.focus();
+});
+$('#memoRename').addEventListener('click', () => {
+  if (viewingId !== null) openRename(viewingId);
+});
+$('#memoDelete').addEventListener('click', () => {
+  if (memoOffline()) {
+    showToast('電波が戻ってから削除できます', { error: true });
+    return;
+  }
+  memoConfirm.showModal();
+  $('#memoConfirmNo').focus();
+});
+$('#memoConfirmNo').addEventListener('click', () => memoConfirm.close());
+$('#memoConfirmYes').addEventListener('click', async () => {
+  memoConfirm.close();
+  const id = viewingId;
+  if (id === null) return;
+  const r = await request<{ deleted: number }>('DELETE', `/api/memos/${id}`, {});
+  if (r.kind === 'ok' || (r.kind === 'error' && r.code === 'not_found')) {
+    state.memos = state.memos.filter((x) => x.id !== id);
+    viewer.close();
+    render();
+    showToast(r.kind === 'ok' ? 'メモを削除しました' : 'このメモは既に削除されていました');
+    const me = await meReady;
+    if (me) {
+      saveMemoList(me.householdId, state.memos);
+      void pruneMemoImages(me.householdId, state.memos);
+    }
+    return;
+  }
+  if (r.kind === 'expired') {
+    viewer.close();
+    state.phase = 'expired';
+    render();
+    return;
+  }
+  showToast(r.kind === 'unknown' ? '削除できたか確認できませんでした。一覧を読み直しました' : r.message, { error: true });
+  void loadMemos();
+});
+
 window.addEventListener('hashchange', () => {
   state.view = viewFromHash();
   state.selected.clear();
@@ -1069,6 +1418,7 @@ window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0, 0);
   screen.focus({ preventScroll: true });
+  if (state.view === 'memo' && state.phase === 'ready') void loadMemos();
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -1094,12 +1444,21 @@ document.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => {
 });
 state.view = viewFromHash();
 render();
-void request<Me>('GET', '/api/me').then((r) => {
+meReady = request<Me>('GET', '/api/me').then(async (r) => {
   if (r.kind === 'ok') {
     state.me = r.data;
+    await checkMemoHousehold(r.data.householdId);
     if (state.phase === 'ready' && state.view === 'home') render();
+    return { householdId: r.data.householdId };
   }
+  if (r.kind === 'error' && r.code === 'not_member') {
+    await clearMemoStore();
+    return null;
+  }
+  // 圏外で開いたときは、最後に確かめられた世帯で、端末に残したメモを見られるようにする
+  return r.kind === 'unknown' ? lastHousehold() : null;
 });
+void loadMemos();
 void reload();
 
 // 圏外でも開けるよう、画面のファイルを端末に保存する（public/sw.js）。使えない環境では何もしない

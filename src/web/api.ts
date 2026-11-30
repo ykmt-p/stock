@@ -11,10 +11,13 @@ export type ApiResult<T> =
 
 const TIMEOUT_MS = 10_000;
 
-export const request = async <T>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> => {
+// 画像のように JSON でない本文を送るとき
+export type RawBody = { raw: Blob; type: string };
+
+export const request = async <T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<ApiResult<T>> => {
   const ctrl = new AbortController();
   // 本文の受信が途中で止まる場合にも効くよう、本文を読み終えるまでタイマーを解除しない
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     return await send<T>(method, path, body, ctrl.signal);
   } finally {
@@ -22,8 +25,11 @@ export const request = async <T>(method: string, path: string, body?: unknown): 
   }
 };
 
+const isRaw = (b: unknown): b is RawBody => typeof b === 'object' && b !== null && (b as RawBody).raw instanceof Blob;
+
 const send = async <T>(method: string, path: string, body: unknown, signal: AbortSignal): Promise<ApiResult<T>> => {
   let res: Response;
+  const raw = isRaw(body) ? body : null;
   try {
     res = await fetch(path, {
       method,
@@ -33,9 +39,9 @@ const send = async <T>(method: string, path: string, body: unknown, signal: Abor
       headers: {
         // Access はこのヘッダーが付いた要求のセッション切れに、ログイン画面への転送ではなく 401 を返す
         'X-Requested-With': 'XMLHttpRequest',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(raw ? { 'Content-Type': raw.type } : body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: raw ? raw.raw : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     return { kind: 'unknown' };

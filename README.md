@@ -74,6 +74,14 @@ npm run typecheck # 型チェック
 
    表示された `database_id` を `wrangler.jsonc` の本番側（上の `d1_databases`）に書く。
 
+   スクショメモの画像を置く R2 のバケットも作る（初めてのときは、Cloudflare の画面で R2 を有効にしておく）。
+
+   ```bash
+   npx wrangler r2 bucket create stock-memos
+   ```
+
+   バケットは公開しない。画像は API が世帯を確かめてから返す。
+
 2. **スキーマを流して公開する**
 
    ```bash
