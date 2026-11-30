@@ -78,9 +78,14 @@ export const loadMemoList = (householdId: number): StoredList | null => {
 };
 
 const objectUrls = new Map<number, string>();
+// 消した後に、消す前に始めた画像の取得が届いても、残し直さないための世代と、今残してよいメモ
+let storeGen = 0;
+let keepIds: Set<number> | null = null;
 
 /** 家族として使えなくなったとき・世帯が変わったときに、残したメモをすべて消す */
 export const clearMemoStore = async () => {
+  storeGen++;
+  keepIds = new Set();
   try {
     localStorage.removeItem(LIST_KEY);
   } catch {
@@ -94,6 +99,7 @@ export const clearMemoStore = async () => {
 
 /** サーバの一覧から消えたメモ（家族が削除したもの）の画像を、端末からも消す */
 export const pruneMemoImages = async (householdId: number, keep: Memo[]) => {
+  keepIds = new Set(keep.map((m) => m.id));
   const ids = new Set(keep.map((m) => imagePath(m.id)));
   for (const [id, url] of objectUrls) {
     if (!ids.has(imagePath(id))) {
@@ -106,42 +112,66 @@ export const pruneMemoImages = async (householdId: number, keep: Memo[]) => {
   for (const req of await cache.keys()) if (!ids.has(new URL(req.url).pathname)) await cache.delete(req);
 };
 
-export type ImageResult = { kind: 'ok'; url: string } | { kind: 'missing' } | { kind: 'expired' } | { kind: 'gone' };
+export type ImageResult =
+  | { kind: 'ok'; url: string }
+  | { kind: 'missing' }
+  | { kind: 'expired' }
+  | { kind: 'not_member' }
+  | { kind: 'gone' }
+  | { kind: 'stale' };
 
 const fromCache = async (householdId: number, id: number): Promise<ImageResult> => {
   if (!('caches' in window)) return { kind: 'missing' };
   const hit = await (await caches.open(cacheName(householdId))).match(imagePath(id));
   if (!hit) return { kind: 'missing' };
   const url = URL.createObjectURL(await hit.blob());
-  objectUrls.set(id, url);
+  remember(id, url);
   return { kind: 'ok', url };
 };
 
-/** 画像を読み、端末に残す。通信できなかったときだけ、残したものを使う */
+const remember = (id: number, url: string) => {
+  const old = objectUrls.get(id);
+  if (old && old !== url) URL.revokeObjectURL(old);
+  objectUrls.set(id, url);
+};
+
+/**
+ * 画像を読み、端末に残す。電波があるときは毎回サーバから読み、通信できなかったときだけ残したものを使う。
+ * ログイン切れ・家族の登録が外れたときは、残したものを使わない
+ */
 export const loadMemoImage = async (householdId: number, id: number, offline: boolean): Promise<ImageResult> => {
-  const known = objectUrls.get(id);
-  if (known) return { kind: 'ok', url: known };
+  const gen = storeGen;
   if (offline) return fromCache(householdId, id);
   let res: Response;
   try {
     res = await fetch(imagePath(id), { credentials: 'same-origin', redirect: 'manual', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
   } catch {
-    return fromCache(householdId, id);
+    return gen === storeGen ? fromCache(householdId, id) : { kind: 'stale' };
   }
   if (res.type === 'opaqueredirect' || res.status === 401) return { kind: 'expired' };
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+    return body?.error?.code === 'not_member' ? { kind: 'not_member' } : { kind: 'expired' };
+  }
   if (res.status === 404) return { kind: 'gone' };
-  if (!res.ok || !(res.headers.get('Content-Type') ?? '').startsWith('image/')) return fromCache(householdId, id);
+  if (!res.ok || !(res.headers.get('Content-Type') ?? '').startsWith('image/')) {
+    return gen === storeGen ? fromCache(householdId, id) : { kind: 'stale' };
+  }
   const blob = await res.blob();
+  // 取りに行っている間に、残したメモを消した・このメモが一覧から消えたなら、表示も保存もしない
+  if (gen !== storeGen || (keepIds && !keepIds.has(id))) return { kind: 'stale' };
   if ('caches' in window) {
     try {
       const cache = await caches.open(cacheName(householdId));
       await cache.put(imagePath(id), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } }));
+      if (gen !== storeGen) await cache.delete(imagePath(id));
     } catch {
       // 残せなくても表示は続ける
     }
   }
+  if (gen !== storeGen) return { kind: 'stale' };
   const url = URL.createObjectURL(blob);
-  objectUrls.set(id, url);
+  remember(id, url);
   return { kind: 'ok', url };
 };
 

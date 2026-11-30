@@ -9,7 +9,7 @@ import {
   saveCachedItems, saveOutbox, type Op,
 } from './outbox';
 import {
-  clearMemoStore, imagePath, loadMemoImage, loadMemoList, newCid, pruneMemoImages, resizeImage, saveMemoList,
+  clearMemoStore, loadMemoImage, loadMemoList, newCid, pruneMemoImages, resizeImage, saveMemoList,
 } from './memo';
 
 type View = 'home' | 'buy' | 'stock' | 'memo' | 'all';
@@ -556,8 +556,13 @@ const deleteSelected = () => {
 
 const MEMO_HOUSEHOLD_KEY = 'stock.memoHousehold';
 let memoListRequest = 0;
-// ログインした人の世帯。端末に残したメモを世帯ごとに分けるのに使う。
-// 圏外で開いたときは確かめられないので、最後に確かめられた世帯を使う（その端末で表示したメモに限られる）
+// 端末に残すメモの持ち主の世帯（確かめられたもの）。変わったら、残したメモを消して読み直す
+let memoHousehold: number | null = null;
+// 世帯が変わった・ログインが切れたときに上げる。上がる前に始めた一覧の読み込みの結果は使わない
+let memoGen = 0;
+// メモの追加・題名の変更・削除のたびに上げる。更新の前に始めた一覧の読み込みの結果は使わない（古い一覧で上書きしないため）
+let memoWriteVersion = 0;
+// ログインした人の世帯。圏外で開いたときは確かめられないので、最後に確かめられた世帯を使う（その端末で表示したメモに限られる）
 let meReady: Promise<{ householdId: number } | null> = Promise.resolve(null);
 const lastHousehold = () => {
   try {
@@ -568,50 +573,106 @@ const lastHousehold = () => {
   }
 };
 
+const resetMemos = async () => {
+  memoGen++;
+  state.memos = [];
+  state.memosLoaded = false;
+  await clearMemoStore();
+};
+
 // ログインした人の世帯が前と違ったら、端末に残したメモを消す（ほかの世帯のメモを見せないため）
-const checkMemoHousehold = async (householdId: number) => {
-  let prev: string | null = null;
+const adoptHousehold = async (householdId: number) => {
+  let stored: string | null = null;
   try {
-    prev = localStorage.getItem(MEMO_HOUSEHOLD_KEY);
+    stored = localStorage.getItem(MEMO_HOUSEHOLD_KEY);
   } catch {
     // 読めなければ確かめようがないので、消しておく
   }
-  if (prev !== String(householdId)) {
-    await clearMemoStore();
+  if (stored !== String(householdId) || (memoHousehold !== null && memoHousehold !== householdId)) {
+    await resetMemos();
     try {
       localStorage.setItem(MEMO_HOUSEHOLD_KEY, String(householdId));
     } catch {
       // 残せなくても続ける
     }
   }
+  memoHousehold = householdId;
+};
+
+// ログインが切れた・家族の登録が外れたときの共通の扱い。開いているメモの画面をすべて閉じ、案内へ移す
+const memoAuthFailure = async (kind: 'expired' | 'not_member', email?: string) => {
+  closeMemoDialogs();
+  if (kind === 'not_member') {
+    state.phase = 'notMember';
+    state.notMemberEmail = email ?? '';
+    memoHousehold = null;
+    await resetMemos();
+  } else {
+    memoGen++;
+    state.phase = 'expired';
+  }
+  hideToast();
+  render();
+  $('#screen').focus();
+};
+
+/** 世帯を確かめ直す。起動時と、電波が戻ったとき・アプリを前に出したときに呼ぶ */
+const refreshMe = async (): Promise<{ householdId: number } | null> => {
+  const r = await request<Me>('GET', '/api/me');
+  if (r.kind === 'ok') {
+    state.me = r.data;
+    await adoptHousehold(r.data.householdId);
+    if (state.phase === 'ready' && state.view === 'home') render();
+    return { householdId: r.data.householdId };
+  }
+  if (r.kind === 'error' && r.code === 'not_member') {
+    await memoAuthFailure('not_member', r.email);
+    return null;
+  }
+  if (r.kind === 'expired') return null;
+  return memoHousehold !== null ? { householdId: memoHousehold } : lastHousehold();
 };
 
 const loadMemos = async () => {
   const me = await meReady;
   if (!me) return;
   const requestId = ++memoListRequest;
+  const gen = memoGen;
+  const version = memoWriteVersion;
   const r = await request<{ memos: Memo[] }>('GET', '/api/memos');
-  if (requestId !== memoListRequest) return;
+  if (requestId !== memoListRequest || gen !== memoGen) return;
   if (r.kind === 'ok') {
+    // 読んでいる間に更新したなら、この一覧は古いので使わない（更新の後に読み直す）
+    if (version !== memoWriteVersion) return;
     state.memos = r.data.memos;
     state.memosOffline = false;
-    saveMemoList(me.householdId, state.memos);
-    void pruneMemoImages(me.householdId, state.memos);
+    if (memoHousehold === me.householdId) {
+      saveMemoList(me.householdId, state.memos);
+      void pruneMemoImages(me.householdId, state.memos);
+    }
   } else if (r.kind === 'unknown') {
-    // 通信できなければ、端末に残した一覧を出す（ログイン切れのときは出さない）
-    // 画面に出ている一覧のほうが新しければ、そのまま使う
+    // 通信できなければ、端末に残した一覧を出す。画面に出ている一覧のほうが新しければ、そのまま使う
     const cached = loadMemoList(me.householdId);
     if (cached && !state.memosLoaded) state.memos = cached.memos;
     state.memosOffline = true;
   } else if (r.kind === 'expired') {
-    state.phase = 'expired';
+    await memoAuthFailure('expired');
+    return;
   } else if (r.code === 'not_member') {
-    state.phase = 'notMember';
-    state.notMemberEmail = r.email ?? '';
-    await clearMemoStore();
+    await memoAuthFailure('not_member', r.email);
+    return;
   }
   state.memosLoaded = true;
   render();
+};
+
+// 追加・題名の変更・削除の前後で呼ぶ。終わったら一覧を読み直す
+const memoWriteStart = () => {
+  memoWriteVersion++;
+};
+const memoWriteEnd = () => {
+  memoWriteVersion++;
+  void loadMemos();
 };
 
 const memoOffline = () => state.offline || state.memosOffline;
@@ -638,14 +699,16 @@ const fillMemoImage = async (img: HTMLImageElement) => {
   if (!me) return;
   const id = Number(img.dataset.memoImg);
   const r = await loadMemoImage(me.householdId, id, memoOffline());
+  if (!img.isConnected) return;
   if (r.kind === 'ok') {
     img.src = r.url;
     img.onerror = () => img.closest('.memo')?.classList.add('broken');
   } else if (r.kind === 'missing') {
     img.closest('.memo, .home-memo')?.classList.add('missing');
-  } else if (r.kind === 'expired') {
-    state.phase = 'expired';
-    render();
+  } else if (r.kind === 'gone') {
+    void loadMemos();
+  } else if (r.kind === 'expired' || r.kind === 'not_member') {
+    await memoAuthFailure(r.kind);
   }
 };
 
@@ -950,6 +1013,8 @@ function render() {
   const focus = captureFocus();
   const ready = state.phase === 'ready';
   $('#tabbar').hidden = !ready;
+  // ログイン切れなどの案内を出すときは、開いているメモの画面を閉じる（案内を操作できるように）
+  if (!ready && (sheet.open || viewer.open || memoConfirm.open)) closeMemoDialogs();
 
   if (state.phase === 'loading') screen.innerHTML = `${header()}<div class="loading">${drawCharacter('iruka', { className: 'art hop' })}<p>読み込み中…</p></div>`;
   else if (state.phase === 'expired')
@@ -1216,7 +1281,17 @@ const closeSheet = () => {
   if (draftMemo?.mode === 'add') URL.revokeObjectURL(draftMemo.previewUrl);
   draftMemo = null;
   memoSaving = false;
+  $<HTMLButtonElement>('#memoCancel').disabled = false;
   if (sheet.open) sheet.close();
+};
+
+// ログインが切れたときなどに、開いているメモの画面をすべて閉じる。表示していた画像も外す
+const closeMemoDialogs = () => {
+  closeSheet();
+  if (memoConfirm.open) memoConfirm.close();
+  viewingId = null;
+  $<HTMLImageElement>('#memoViewerImg').removeAttribute('src');
+  if (viewer.open) viewer.close();
 };
 
 $<HTMLInputElement>('#memoFile').addEventListener('change', async (e) => {
@@ -1269,38 +1344,46 @@ const saveMemo = async () => {
   }
   memoSaving = true;
   const btn = $<HTMLButtonElement>('#memoSave');
+  // 保存中は閉じられないようにする（閉じた後に結果が届いて、次の入力を壊さないため）
   btn.disabled = true;
+  $<HTMLButtonElement>('#memoCancel').disabled = true;
   btn.textContent = '保存中…';
   setSheetMsg('');
   const d = draftMemo;
+  memoWriteStart();
   const r = d.mode === 'add'
     ? await request<{ memo: Memo }>('POST', `/api/memos?${new URLSearchParams({ cid: d.cid, title })}`, { raw: d.blob, type: 'image/jpeg' }, 30_000)
     : await request<{ memo: Memo }>('PATCH', `/api/memos/${d.id}`, { title });
-  memoSaving = false;
-  btn.disabled = false;
-  btn.textContent = '保存';
+  // 結果を待つ間に閉じられた（ログイン切れなどで）なら、入力の画面には触らない
+  const current = draftMemo === d;
+  if (current) {
+    memoSaving = false;
+    btn.disabled = false;
+    $<HTMLButtonElement>('#memoCancel').disabled = false;
+    btn.textContent = '保存';
+  }
   if (r.kind === 'ok') {
     const memo = r.data.memo;
     state.memos = [memo, ...state.memos.filter((x) => x.id !== memo.id)].sort((a, b) => b.id - a.id);
     const me = await meReady;
-    if (me) saveMemoList(me.householdId, state.memos);
-    closeSheet();
+    if (me && memoHousehold === me.householdId) saveMemoList(me.householdId, state.memos);
+    if (current) closeSheet();
     if (viewer.open && viewingId === memo.id) $('#memoViewerTitle').textContent = memo.title || '（題名なし）';
     render();
     showToast(d.mode === 'add' ? 'メモを保存しました' : '題名を変えました');
+    memoWriteEnd();
     return;
   }
+  memoWriteEnd();
+  if (r.kind === 'expired' || (r.kind === 'error' && r.code === 'not_member')) {
+    await memoAuthFailure(r.kind === 'expired' ? 'expired' : 'not_member', r.kind === 'error' ? r.email : undefined);
+    return;
+  }
+  if (!current) return;
   if (r.kind === 'unknown') {
     // 保存できたかどうか分からない。入力は残し、同じ cid で送り直せるようにする
     setSheetMsg('保存できたか確認できませんでした。電波を確かめて、もう一度保存してください');
     btn.textContent = 'もう一度保存';
-    void loadMemos();
-    return;
-  }
-  if (r.kind === 'expired') {
-    closeSheet();
-    state.phase = 'expired';
-    render();
     return;
   }
   if (r.code === 'gone' && d.mode === 'add') d.cid = newCid();
@@ -1309,6 +1392,10 @@ const saveMemo = async () => {
 
 $('#memoSave').addEventListener('click', () => void saveMemo());
 $('#memoCancel').addEventListener('click', closeSheet);
+// 保存中は Esc でも閉じない
+sheet.addEventListener('cancel', (e) => {
+  if (memoSaving) e.preventDefault();
+});
 sheet.addEventListener('close', () => {
   if (draftMemo) closeSheet();
 });
@@ -1343,10 +1430,8 @@ const openMemoViewer = (id: number) => {
     else if (r.kind === 'gone') {
       $('#memoViewerMsg').textContent = 'このメモは削除されています';
       void loadMemos();
-    } else if (r.kind === 'expired') {
-      viewer.close();
-      state.phase = 'expired';
-      render();
+    } else if (r.kind === 'expired' || r.kind === 'not_member') {
+      await memoAuthFailure(r.kind);
     }
   })();
 };
@@ -1374,27 +1459,27 @@ $('#memoConfirmYes').addEventListener('click', async () => {
   memoConfirm.close();
   const id = viewingId;
   if (id === null) return;
+  memoWriteStart();
   const r = await request<{ deleted: number }>('DELETE', `/api/memos/${id}`, {});
   if (r.kind === 'ok' || (r.kind === 'error' && r.code === 'not_found')) {
     state.memos = state.memos.filter((x) => x.id !== id);
-    viewer.close();
+    if (viewingId === id) viewer.close();
     render();
     showToast(r.kind === 'ok' ? 'メモを削除しました' : 'このメモは既に削除されていました');
     const me = await meReady;
-    if (me) {
+    if (me && memoHousehold === me.householdId) {
       saveMemoList(me.householdId, state.memos);
       void pruneMemoImages(me.householdId, state.memos);
     }
+    memoWriteEnd();
     return;
   }
-  if (r.kind === 'expired') {
-    viewer.close();
-    state.phase = 'expired';
-    render();
+  memoWriteEnd();
+  if (r.kind === 'expired' || (r.kind === 'error' && r.code === 'not_member')) {
+    await memoAuthFailure(r.kind === 'expired' ? 'expired' : 'not_member', r.kind === 'error' ? r.email : undefined);
     return;
   }
   showToast(r.kind === 'unknown' ? '削除できたか確認できませんでした。一覧を読み直しました' : r.message, { error: true });
-  void loadMemos();
 });
 
 window.addEventListener('hashchange', () => {
@@ -1425,6 +1510,9 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state.phase === 'ready') {
     void reload();
     pump();
+    // 世帯を確かめ直して、メモも読み直す（圏外の表示を解除し、家族の変更を反映する）
+    meReady = refreshMe();
+    void loadMemos();
   }
 });
 // 電波が戻った合図。来ないこともあるので、送り直しの間隔（retryDelay）でも試す
@@ -1433,6 +1521,8 @@ window.addEventListener('online', () => {
   clearTimeout(retryTimer);
   pump();
   void reload();
+  meReady = refreshMe();
+  void loadMemos();
 });
 
 // ---- 起動 ----
@@ -1444,20 +1534,7 @@ document.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => {
 });
 state.view = viewFromHash();
 render();
-meReady = request<Me>('GET', '/api/me').then(async (r) => {
-  if (r.kind === 'ok') {
-    state.me = r.data;
-    await checkMemoHousehold(r.data.householdId);
-    if (state.phase === 'ready' && state.view === 'home') render();
-    return { householdId: r.data.householdId };
-  }
-  if (r.kind === 'error' && r.code === 'not_member') {
-    await clearMemoStore();
-    return null;
-  }
-  // 圏外で開いたときは、最後に確かめられた世帯で、端末に残したメモを見られるようにする
-  return r.kind === 'unknown' ? lastHousehold() : null;
-});
+meReady = refreshMe();
 void loadMemos();
 void reload();
 
