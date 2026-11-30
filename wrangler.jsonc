@@ -20,9 +20,9 @@
   "vars": {
     "ENVIRONMENT": "production",
     // Cloudflare Zero Trust のチームのドメイン（例: https://example.cloudflareaccess.com）
-    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_TEAM_DOMAIN": "https://silent-disk-0a5d.cloudflareaccess.com",
     // Access のアプリケーションの Application Audience (AUD) Tag
-    "ACCESS_AUD": ""
+    "ACCESS_AUD": "39d5f058f0667e63b1555b8af6de071e6525ffb50a5bf8754e306e4e2e6ba094"
   },
   "env": {
     "local": {
