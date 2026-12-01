@@ -266,3 +266,10 @@ li.flash { background: #fff2c2; transition: background .3s; }
 .memo-viewer-foot { display: flex; gap: 8px; padding: 10px 14px calc(18px + env(safe-area-inset-bottom)); }
 .memo-viewer-foot button { flex: 1; border: none; border-radius: 12px; padding: 11px; font-weight: 700; cursor: pointer; background: #fff; color: var(--text); }
 .memo-viewer-foot .danger { background: var(--red); color: #fff; }
+
+/* 品物の編集 */
+ul.items li.has-edit { display: flex; align-items: center; }
+ul.items li.has-edit .rowbtn { flex: 1; min-width: 0; }
+.row-edit { flex: none; width: 44px; height: 44px; margin-right: 4px; border: none; background: none; border-radius: 10px; color: var(--sub); cursor: pointer; display: grid; place-items: center; }
+.row-edit:hover, .row-edit:active { background: #faf4e6; }
+.row-edit svg { width: 20px; height: 20px; }

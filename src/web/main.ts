@@ -1,7 +1,7 @@
 import { LIMITS, charLength, toNameKey, type Item, type Me, type Memo, type Status } from '../shared/types';
 import { groupByStore } from '../shared/groupByStore';
 import { pickSuggestions } from '../shared/search';
-import { pickStoreSuggestions } from '../shared/storeSuggestions';
+import { listStores, pickStoreSuggestions } from '../shared/storeSuggestions';
 import { request, type ApiResult } from './api';
 import { PARADE, drawCharacter, installCharacterSymbols, storeCharacter, type CharacterKey } from './characters';
 import {
@@ -234,6 +234,7 @@ const reload = async (): Promise<void> => {
     state.base = r.data.items;
     saveCachedItems(state.base);
     recompute();
+    refreshEditBaseline();
     state.stale = false;
     state.offline = false;
     state.cachedAt = null;
@@ -883,10 +884,11 @@ const allArea = () => {
   return `${staleBanner()}
     <ul class="items">${state.items
       .map(
-        (x) => `<li id="row-${x.id}"${state.flash && state.flash.id === x.id && Date.now() < state.flash.until ? ' class="flash"' : ''}><label class="rowbtn">
+        (x) => `<li id="row-${x.id}" class="has-edit${state.flash && state.flash.id === x.id && Date.now() < state.flash.until ? ' flash' : ''}"><label class="rowbtn">
           <input type="checkbox" data-sel="${x.id}" data-focus="sel-${x.id}" ${state.selected.has(x.id) ? 'checked' : ''}>
           ${nameAndStore(x)}${unsentTag(x, ids)}
-          <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label></li>`,
+          <span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label>
+          <button type="button" class="row-edit" data-edit="${x.id}" data-focus="edit-${x.id}" aria-label="${esc(x.name)}を編集">${pencilIcon}</button></li>`,
       )
       .join('')}</ul>
     ${n ? deleteBar(n) : ''}`;
@@ -931,6 +933,8 @@ const addIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 // ホームのいちばん下の「メモ」のカード。件数と最近の3枚
 const homeMemoCard = () => `<a class="home-memo" href="#memo"><span><b>メモ</b><small>${state.memos.length}件${state.memos.length ? '・最近のスクショ' : '・スクショを保存できます'}</small></span>
     <span class="thumbs" aria-hidden="true">${state.memos.slice(0, 3).map((m) => memoThumb(m, 'memo-thumb')).join('')}</span></a>`;
+
+const pencilIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 
 const allView = () => `${crumb('一覧表')}<h1>一覧表</h1>
     <div class="add search-box">
@@ -997,7 +1001,7 @@ const restoreFocus = (f: ReturnType<typeof captureFocus>) => {
   if (!el && /^(sug|sel)-/.test(f.key)) el = document.querySelector<HTMLElement>('#fName, #fSearch');
   if (!el && f.key.startsWith('ssug-')) el = document.querySelector<HTMLElement>('#fStore');
   // 家族の操作や読み直しで選択が0件になり、削除の帯が消えたら、一覧表の検索欄へ戻す
-  if (!el && (f.key === 'delBtn' || f.key === 'clearSel')) el = document.querySelector<HTMLElement>('#fSearch');
+  if (!el && (f.key === 'delBtn' || f.key === 'clearSel' || f.key.startsWith('edit-'))) el = document.querySelector<HTMLElement>('#fSearch');
   // 行が消えたら（家族の操作や読み直しで）、押せる隣の行（次、無ければ前）、それも無ければ見出しか品名の欄へ
   if (!el && f.key.startsWith('move-')) {
     const i = f.order.indexOf(f.key.slice(5));
@@ -1024,6 +1028,7 @@ function render() {
   $('#tabbar').hidden = !ready;
   // ログイン切れなどの案内を出すときは、開いているメモの画面を閉じる（案内を操作できるように）
   if (!ready && (sheet.open || viewer.open || memoConfirm.open)) closeMemoDialogs();
+  if (!ready && itemEdit.open) closeItemEdit();
 
   if (state.phase === 'loading') screen.innerHTML = `${header()}<div class="loading">${drawCharacter('iruka', { className: 'art hop' })}<p>読み込み中…</p></div>`;
   else if (state.phase === 'expired')
@@ -1112,6 +1117,11 @@ screen.addEventListener('click', (e) => {
     if (item) setStatus(id, item.status === 'buy' ? 'stock' : 'buy', true);
     return;
   }
+  const editBtn = target.closest<HTMLElement>('[data-edit]');
+  if (editBtn) {
+    openItemEdit(Number(editBtn.dataset.edit));
+    return;
+  }
   const memoBtn = target.closest<HTMLElement>('[data-memo-open]');
   if (memoBtn) {
     openMemoViewer(Number(memoBtn.dataset.memoOpen));
@@ -1196,7 +1206,7 @@ screen.addEventListener('input', (e) => {
 // 一覧のチェックボックスへキーボードで移ったとき、下の帯やタブに隠れていたら見える位置まで動かす
 screen.addEventListener('focusin', (e) => {
   const t = e.target as HTMLElement;
-  if (t.dataset.sel) ensureVisible(t);
+  if (t.dataset.sel || t.dataset.edit) ensureVisible(t);
 });
 
 // 品名の欄とお店の欄を行き来したら、その欄の候補に入れ替える。閉じた後は、行き来しただけでは開かない
@@ -1272,6 +1282,131 @@ dialog.addEventListener('close', () => {
     if (del && !del.disabled) del.focus();
   }, 0);
 });
+
+// ---- 品物の編集 ----
+
+const itemEdit = $<HTMLDialogElement>('#itemEdit');
+// baseline: 「変更なし」の判断に使う、最後にサーバから分かった値。保存の結果が分からなくなったら null（必ず送る）
+let editing: { id: number; baseline: { name: string; store: string } | null; saving: boolean } | null = null;
+
+// 編集は、電波があり、未送信の操作も削除の送信も無いときだけ（同じ品名のぶつかりをその場で知らせられるように）
+const canEdit = (id: number) => {
+  const item = findItem(id);
+  return !!item && canDelete() && !state.deleting && !isBusy(item) && id > 0;
+};
+
+const setEditMsg = (msg: string) => {
+  $('#eMsg').textContent = msg;
+};
+const setEditSaving = (saving: boolean) => {
+  if (editing) editing.saving = saving;
+  $<HTMLButtonElement>('#eSave').disabled = saving;
+  $<HTMLButtonElement>('#eCancel').disabled = saving;
+  $('#eSave').textContent = saving ? '保存中…' : '保存';
+};
+
+const openItemEdit = (id: number) => {
+  const item = findItem(id);
+  if (!item) return;
+  if (!canEdit(id)) {
+    showToast('電波が戻って、未送信の操作を送り終えてから編集できます', { error: true });
+    return;
+  }
+  const base = state.base.find((x) => x.id === id) ?? item;
+  editing = { id, baseline: { name: base.name, store: base.store ?? '' }, saving: false };
+  $<HTMLInputElement>('#eName').value = item.name;
+  $<HTMLInputElement>('#eStore').value = item.store ?? '';
+  $('#eStores').innerHTML = listStores(state.items).map((s) => `<option value="${esc(s.name)}"></option>`).join('');
+  setEditMsg('');
+  setEditSaving(false);
+  itemEdit.showModal();
+  $<HTMLInputElement>('#eName').focus();
+};
+
+// どの方法で閉じても、作り直された「編集」ボタンへ戻す。品物が無くなっていたら検索欄へ
+const closeItemEdit = () => {
+  const id = editing?.id;
+  editing = null;
+  setEditSaving(false);
+  if (itemEdit.open) itemEdit.close();
+  if (id === undefined || state.phase !== 'ready') return;
+  (document.querySelector<HTMLElement>(`[data-focus="edit-${id}"]`) ?? document.querySelector<HTMLElement>('#fSearch'))?.focus();
+};
+
+// 結果が分からなくなった後に一覧を読み直せたら、比べる値を最新にする（入力欄はそのまま）
+const refreshEditBaseline = () => {
+  if (!editing || editing.baseline) return;
+  const base = state.base.find((x) => x.id === editing!.id);
+  if (base) editing.baseline = { name: base.name, store: base.store ?? '' };
+};
+
+const saveItemEdit = () => {
+  const e = editing;
+  if (!e || e.saving) return;
+  const name = $<HTMLInputElement>('#eName').value.trim();
+  const store = $<HTMLInputElement>('#eStore').value.trim();
+  if (!name) return setEditMsg('品名を入力してください');
+  if (charLength(name) > LIMITS.nameMax) return setEditMsg(`品名は${LIMITS.nameMax}文字以内で入力してください`);
+  if (charLength(store) > LIMITS.storeMax) return setEditMsg(`お店は${LIMITS.storeMax}文字以内で入力してください`);
+  if (e.baseline && e.baseline.name === name && e.baseline.store === store) {
+    closeItemEdit();
+    return;
+  }
+  if (!canEdit(e.id)) return setEditMsg('電波が戻って、未送信の操作を送り終えてから保存できます');
+  setEditMsg('');
+  setEditSaving(true);
+  // 品物のほかの書き込みと同じ列で送る（保存の前に始めた一覧の読み込みで、古い値に戻らないように）
+  enqueueWrite(async () => {
+    const r = await request<{ item: Item }>('PATCH', `/api/items/${e.id}`, { name, store: store || null });
+    const current = editing === e;
+    if (current) setEditSaving(false);
+    if (r.kind === 'ok') {
+      putBase(r.data.item);
+      recompute();
+      render();
+      if (current) closeItemEdit();
+      showToast(`「${r.data.item.name}」を保存しました`);
+      return;
+    }
+    if (r.kind === 'expired' || (r.kind === 'error' && r.code === 'not_member')) {
+      if (itemEdit.open) closeItemEdit();
+      handleFailure(r, () => {});
+      $('#screen').focus();
+      return;
+    }
+    if (r.kind === 'unknown') {
+      if (current) {
+        e.baseline = null;
+        setEditMsg('保存できたか確認できませんでした。電波を確かめて、もう一度保存してください');
+      }
+      reloadWanted = true;
+      return;
+    }
+    if (r.code === 'not_found') {
+      if (current) closeItemEdit();
+      showToast(r.message, { error: true });
+      reloadWanted = true;
+      return;
+    }
+    if (current) setEditMsg(r.message);
+  });
+};
+
+$('#eSave').addEventListener('click', saveItemEdit);
+$('#eCancel').addEventListener('click', closeItemEdit);
+itemEdit.addEventListener('cancel', (ev) => {
+  ev.preventDefault();
+  if (!editing?.saving) closeItemEdit();
+});
+for (const id of ['#eName', '#eStore']) {
+  $(id).addEventListener('keydown', (ev) => {
+    const k = ev as KeyboardEvent;
+    if (k.key === 'Enter' && !k.isComposing && k.keyCode !== 229) {
+      ev.preventDefault();
+      saveItemEdit();
+    }
+  });
+}
 
 // ---- スクショメモの追加・表示・題名・削除 ----
 

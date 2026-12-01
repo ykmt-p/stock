@@ -64,6 +64,19 @@
       <button type="button" class="danger" id="memoConfirmYes">削除する</button>
     </div>
   </dialog>
+  <dialog id="itemEdit" class="memo-sheet" aria-labelledby="itemEditTitle">
+    <h2 id="itemEditTitle">品物を編集</h2>
+    <label for="eName">品名</label>
+    <input type="text" id="eName" autocomplete="off" enterkeyhint="done">
+    <label for="eStore">お店（任意）</label>
+    <input type="text" id="eStore" list="eStores" autocomplete="off" enterkeyhint="done" placeholder="お店">
+    <datalist id="eStores"></datalist>
+    <p id="eMsg" class="memo-msg" role="alert"></p>
+    <div class="dialog-btns">
+      <button type="button" id="eCancel">やめる</button>
+      <button type="button" class="primary" id="eSave">保存</button>
+    </div>
+  </dialog>
   <dialog id="confirm" aria-labelledby="confirmMsg">
     <p id="confirmMsg"></p>
     <div class="dialog-btns">
