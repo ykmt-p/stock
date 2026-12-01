@@ -28,9 +28,17 @@ export const parseCreate = (body: unknown) => {
   return { name, store, status: parseStatus(body.status) };
 };
 
-export const parsePatch = (body: unknown) => {
+// 状態の切り替え（status）か、品名・お店の編集（name・store）のどちらか。混ぜたもの・どちらも無いものは断る
+export type PatchInput = { kind: 'status'; status: Status } | { kind: 'edit'; name: string; store: string | null };
+
+export const parsePatch = (body: unknown): PatchInput => {
   if (!isObject(body)) throw invalid('入力が正しくありません');
-  return { status: parseStatus(body.status) };
+  const hasStatus = 'status' in body;
+  const hasEdit = 'name' in body || 'store' in body;
+  if (hasStatus === hasEdit) throw invalid('入力が正しくありません');
+  if (hasStatus) return { kind: 'status', status: parseStatus(body.status) };
+  const { name, store } = parseCreate({ name: body.name, store: body.store, status: 'buy' });
+  return { kind: 'edit', name, store };
 };
 
 export const parseId = (raw: string): number => {

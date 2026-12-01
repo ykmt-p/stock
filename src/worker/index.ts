@@ -5,7 +5,7 @@ import { sameOriginJsonOnly } from './csrf';
 import type { AppEnv } from './env';
 import { ApiError, errorResponse } from './errors';
 import { inspectJpeg } from './jpeg';
-import { deleteItems, listItems, updateStatus, upsertItem } from './items';
+import { deleteItems, editItem, listItems, updateStatus, upsertItem } from './items';
 import { cleanupMemos, createMemo, deleteMemo, listMemos, readMemoImage, renameMemo } from './memos';
 import {
   parseCid, parseCreate, parseDelete, parseId, parseMemoTitle, parsePatch, parseRename, readJson, readLimitedBody,
@@ -40,9 +40,15 @@ app.post('/items', async (c) => {
 
 app.patch('/items/:id', async (c) => {
   const id = parseId(c.req.param('id'));
-  const { status } = parsePatch(await readJson(c.req.raw));
+  const input = parsePatch(await readJson(c.req.raw));
   const m = c.get('member');
-  const item = await updateStatus(c.env.DB, m.householdId, m.email, id, status);
+  if (input.kind === 'edit') {
+    const r = await editItem(c.env.DB, m.householdId, m.email, id, input);
+    if (r.kind === 'not_found') throw new ApiError(404, 'not_found', 'この品物は削除されています');
+    if (r.kind === 'duplicate') throw new ApiError(409, 'duplicate', `「${r.name}」はすでに登録されています`);
+    return c.json({ item: r.item });
+  }
+  const item = await updateStatus(c.env.DB, m.householdId, m.email, id, input.status);
   if (!item) throw new ApiError(404, 'not_found', '品物が見つかりません。他の人が削除した可能性があります');
   return c.json({ item });
 });

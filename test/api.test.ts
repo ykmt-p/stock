@@ -267,3 +267,46 @@ describe('その他', () => {
     expect(r.json.error.code).toBe('not_found');
   });
 });
+
+describe('品物の編集', () => {
+  it('品名とお店を変えられる。お店を空にすると指定なし。並び順は変わらない', async () => {
+    const a = (await add('キッチンポリ袋', 'buy')).json.item;
+    await add('わさび', 'buy');
+    const r = await call('PATCH', `/api/items/${a.id}`, { body: { name: 'キッチンポリ袋 35×21', store: 'スーパー' } });
+    expect(r.status).toBe(200);
+    expect(r.json.item).toMatchObject({ name: 'キッチンポリ袋 35×21', store: 'スーパー', status: 'buy', seq: a.seq });
+    const cleared = await call('PATCH', `/api/items/${a.id}`, { body: { name: 'キッチンポリ袋 35×21', store: '' } });
+    expect(cleared.json.item.store).toBeNull();
+    const items = (await call('GET', '/api/items')).json.items as any[];
+    expect(items.map((x) => x.name)).toEqual(['わさび', 'キッチンポリ袋 35×21']);
+  });
+
+  it('ほかの品物と同じ品名（全角半角などの違いを含む）にすると 409 で何も変わらない。自分の書き方だけ変えるのはできる', async () => {
+    const a = (await add('ＡＢＣ', 'buy')).json.item;
+    await add('たまご', 'stock');
+    const r = await call('PATCH', `/api/items/${a.id}`, { body: { name: ' たまご ', store: null } });
+    expect(r.status).toBe(409);
+    expect(r.json.error.code).toBe('duplicate');
+    expect((await call('GET', '/api/items')).json.items.find((x: any) => x.id === a.id).name).toBe('ＡＢＣ');
+    const own = await call('PATCH', `/api/items/${a.id}`, { body: { name: 'abc', store: null } });
+    expect(own.status).toBe(200);
+    expect(own.json.item.name).toBe('abc');
+  });
+
+  it('絵文字を含む50文字は通り、51文字・空の品名・31文字のお店は断る', async () => {
+    const a = (await add('りんご', 'buy')).json.item;
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: { name: '🍎'.repeat(50) } })).status).toBe(200);
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: { name: '🍎'.repeat(51) } })).status).toBe(400);
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: { name: '  ' } })).status).toBe(400);
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: { name: 'りんご', store: 'あ'.repeat(31) } })).status).toBe(400);
+  });
+
+  it('状態と品名を混ぜた本文・空の本文は 400。ほかの世帯の品物は 404。状態の切り替えは今までどおり', async () => {
+    const a = (await add('みかん', 'buy')).json.item;
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: { status: 'stock', name: 'x' } })).status).toBe(400);
+    expect((await call('PATCH', `/api/items/${a.id}`, { body: {} })).status).toBe(400);
+    expect((await call('PATCH', `/api/items/${a.id}`, { as: CAROL, body: { name: 'x' } })).status).toBe(404);
+    const s = await call('PATCH', `/api/items/${a.id}`, { body: { status: 'stock' } });
+    expect(s.json.item.status).toBe('stock');
+  });
+});

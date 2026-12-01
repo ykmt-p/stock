@@ -36,6 +36,7 @@ export type ErrorCode =
   | 'limit_reached'
   | 'busy'
   | 'gone'
+  | 'duplicate'
   | 'forbidden_origin'
   | 'internal';
 
