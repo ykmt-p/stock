@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>完成イメージ（品物の編集）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700&display=swap">
+<style>
+  :root{ --bg:#fff9f4; --band:#ebe4c9; --text:#443322; --sub:#7a6a55; --line:#e6dcc8; --red:rgb(203,50,51); --blue:rgb(202,226,227); --pink:rgb(247,206,208); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"M PLUS Rounded 1c",sans-serif;background:#f1ece2;color:var(--text);padding:24px 16px 60px;line-height:1.6}
+  .layout{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+  .panel{width:360px;max-width:100%;background:#fff;border-radius:16px;padding:20px;font-size:14px}
+  .panel h2{font-size:16px;margin:16px 0 6px}.panel h2:first-child{margin-top:0}
+  .panel ul{padding-left:18px}
+  .panel button{font:inherit;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;margin:3px 4px 3px 0;cursor:pointer}
+  .panel button.on{background:var(--band);font-weight:700}
+  .phone{width:375px;max-width:100%;height:760px;background:var(--bg);border-radius:36px;border:10px solid #2b2620;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.15)}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:16px 16px 90px}
+  .crumb{font-size:12px;color:var(--sub)}
+  h1{font-size:20px;text-align:center;margin:2px 0 8px}
+  .search{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+  .row label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 4px 10px 12px;cursor:pointer;font-size:15px}
+  .row input{width:20px;height:20px;flex:none}
+  .row .nm{overflow-wrap:anywhere}
+  .row .st{font-size:12px;color:var(--sub);margin-left:6px}
+  .tag{margin-left:auto;font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .tag.buy{background:var(--blue)}.tag.stock{background:var(--pink)}
+  .edit{flex:none;border:none;background:none;width:40px;height:40px;margin-right:4px;border-radius:10px;cursor:pointer;color:var(--sub)}
+  .edit:hover{background:#f4efe4}
+  .edit svg{width:20px;height:20px}
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:62px;background:#fffdf9;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);font-size:11px;color:var(--sub);text-align:center;padding-top:8px}
+  .tabbar .on{color:var(--text);font-weight:700}
+  .tabbar i{display:block;width:26px;height:26px;margin:0 auto 2px;border-radius:50%;background:#eee6d6}
+  .tabbar .on i{background:#f8c457cc}
+  .toast{position:absolute;left:12px;right:12px;bottom:78px;background:#3b3329;color:#fff;border-radius:12px;padding:11px 14px;font-size:13.5px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1}
+  dialog{margin:auto;border:none;border-radius:14px;padding:18px;width:320px;font:inherit;font-size:14px;color:var(--text)}
+  dialog::backdrop{background:#0006}
+  dialog h2{font-size:16px;margin-bottom:8px}
+  dialog label{display:block;font-size:12px;color:var(--sub);margin-top:6px}
+  dialog input{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:2px}
+  .msg{font-size:12.5px;color:var(--red);margin-top:6px}
+  .msg:empty{display:none}
+  .b{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .b button{border:none;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;background:var(--band)}
+  .b .primary{background:#3a777d;color:#fff;font-weight:700}
+  .b button:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="phone">
+    <div class="screen">
+      <div class="crumb">ホーム › 一覧表</div>
+      <h1>一覧表</h1>
+      <input class="search" placeholder="品名・お店で探す">
+      <ul id="list" style="list-style:none"></ul>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="tabbar"><div><i></i>ホーム</div><div><i></i>買い物</div><div><i></i>ストック</div><div><i></i>メモ</div><div class="on"><i></i>一覧表</div></div>
+  </div>
+  <aside class="panel">
+    <h2>この資料について</h2>
+    <p>一覧表の各行の右端に「編集」（鉛筆）が付きます。押すと、品名とお店を直す画面が開きます。確認事項は推奨案（一覧表だけ・同じ品名は断る・電波があるときだけ・並び順は変えない）で描いています。</p>
+    <h2>試してほしいこと</h2>
+    <ul>
+      <li>「キッチンポリ袋」の鉛筆 → 品名に「35×21」を足して保存</li>
+      <li>「わさび」のお店に「スーパー」を足す（候補が出ます）</li>
+      <li>品名を「わさび」から「たまご」に変える → すでに登録されていると出る</li>
+      <li>鉛筆を押しても、チェックは入らない</li>
+    </ul>
+    <h2>状態</h2>
+    <button id="online" class="on">電波あり</button><button id="offline">圏外</button>
+  </aside>
+</div>
+<dialog id="edit" aria-labelledby="editTitle">
+  <h2 id="editTitle">品物を編集</h2>
+  <label for="eName">品名</label>
+  <input id="eName" maxlength="50" autocomplete="off">
+  <label for="eStore">お店（任意）</label>
+  <input id="eStore" maxlength="30" list="stores" autocomplete="off" placeholder="お店">
+  <datalist id="stores"></datalist>
+  <p class="msg" id="eMsg" role="alert"></p>
+  <div class="b"><button id="eCancel">やめる</button><button class="primary" id="eSave">保存</button></div>
+</dialog>
+<script>
+let online = true, timer, editing = null;
+const items = [
+  { id: 1, name: 'キッチンポリ袋', store: '', status: 'buy' }, { id: 2, name: 'わさび', store: '', status: 'buy' },
+  { id: 3, name: 'レモン塩', store: 'プラント', status: 'buy' }, { id: 4, name: 'たまご', store: '', status: 'stock' },
+  { id: 5, name: '黒い袋', store: 'seria', status: 'stock' }, { id: 6, name: '青のり', store: 'ドンキ', status: 'stock' },
+  { id: 7, name: 'スーパーの牛乳', store: 'スーパー', status: 'stock' },
+];
+const $ = (s) => document.querySelector(s);
+const key = (s) => s.normalize('NFKC').trim().toLowerCase();
+const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function render() {
+  $('#list').innerHTML = items.map((x) => `<li class="row"><label><input type="checkbox"><span><span class="nm">${esc(x.name)}</span>${x.store ? `<span class="st">${esc(x.store)}</span>` : ''}</span><span class="tag ${x.status}">${x.status === 'buy' ? '買う' : '家にある'}</span></label>
+    <button class="edit" data-edit="${x.id}" aria-label="${esc(x.name)}を編集">${pencil}</button></li>`).join('');
+}
+const toast = (m) => { $('#toast').textContent = m; $('#toast').classList.add('show'); clearTimeout(timer); timer = setTimeout(() => $('#toast').classList.remove('show'), 3000); };
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-edit]');
+  if (!b) return;
+  if (!online) { toast('電波が戻って、未送信の操作を送り終えてから編集できます'); return; }
+  editing = items.find((x) => x.id === +b.dataset.edit);
+  $('#eName').value = editing.name; $('#eStore').value = editing.store; $('#eMsg').textContent = '';
+  $('#stores').innerHTML = [...new Set(items.map((x) => x.store).filter(Boolean))].map((s) => `<option value="${esc(s)}">`).join('');
+  $('#edit').showModal(); $('#eName').focus();
+});
+$('#eCancel').onclick = () => $('#edit').close();
+$('#eSave').onclick = () => {
+  const name = $('#eName').value.trim(), store = $('#eStore').value.trim();
+  if (!name) { $('#eMsg').textContent = '品名を入力してください'; return; }
+  if (name === editing.name && store === editing.store) { $('#edit').close(); return; }
+  const dup = items.find((x) => x !== editing && key(x.name) === key(name));
+  if (dup) { $('#eMsg').textContent = `「${dup.name}」はすでに登録されています`; return; }
+  $('#eSave').disabled = true; $('#eCancel').disabled = true; $('#eSave').textContent = '保存中…';
+  setTimeout(() => {
+    editing.name = name; editing.store = store;
+    $('#eSave').disabled = false; $('#eCancel').disabled = false; $('#eSave').textContent = '保存';
+    $('#edit').close(); render(); toast(`「${name}」を保存しました`);
+    document.querySelector(`[data-edit="${editing.id}"]`)?.focus();
+  }, 600);
+};
+$('#online').onclick = () => { online = true; $('#online').classList.add('on'); $('#offline').classList.remove('on'); };
+$('#offline').onclick = () => { online = false; $('#offline').classList.add('on'); $('#online').classList.remove('on'); };
+render();
+</script>
+</body>
+</html>
