@@ -1028,7 +1028,9 @@ function render() {
   $('#tabbar').hidden = !ready;
   // ログイン切れなどの案内を出すときは、開いているメモの画面を閉じる（案内を操作できるように）
   if (!ready && (sheet.open || viewer.open || memoConfirm.open)) closeMemoDialogs();
-  if (!ready && itemEdit.open) closeItemEdit();
+  // 編集の画面を閉じたときは、描き終えた後に案内へフォーカスを移す
+  const focusNotice = !ready && itemEdit.open;
+  if (focusNotice) closeItemEdit();
 
   if (state.phase === 'loading') screen.innerHTML = `${header()}<div class="loading">${drawCharacter('iruka', { className: 'art hop' })}<p>読み込み中…</p></div>`;
   else if (state.phase === 'expired')
@@ -1061,7 +1063,8 @@ function render() {
     if (a.dataset.view === state.view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  restoreFocus(focus);
+  if (focusNotice) screen.focus();
+  else restoreFocus(focus);
   announce();
 }
 
@@ -1288,6 +1291,8 @@ dialog.addEventListener('close', () => {
 const itemEdit = $<HTMLDialogElement>('#itemEdit');
 // baseline: 「変更なし」の判断に使う、最後にサーバから分かった値。保存の結果が分からなくなったら null（必ず送る）
 let editing: { id: number; baseline: { name: string; store: string } | null; saving: boolean } | null = null;
+// 保存の結果が分からない品物。画面を閉じて開き直しても、一覧を読み直せるまでは「変更なし」と判断しない
+const editUnknownIds = new Set<number>();
 
 // 編集は、電波があり、未送信の操作も削除の送信も無いときだけ（同じ品名のぶつかりをその場で知らせられるように）
 const canEdit = (id: number) => {
@@ -1313,7 +1318,7 @@ const openItemEdit = (id: number) => {
     return;
   }
   const base = state.base.find((x) => x.id === id) ?? item;
-  editing = { id, baseline: { name: base.name, store: base.store ?? '' }, saving: false };
+  editing = { id, baseline: editUnknownIds.has(id) ? null : { name: base.name, store: base.store ?? '' }, saving: false };
   $<HTMLInputElement>('#eName').value = item.name;
   $<HTMLInputElement>('#eStore').value = item.store ?? '';
   $('#eStores').innerHTML = listStores(state.items).map((s) => `<option value="${esc(s.name)}"></option>`).join('');
@@ -1333,11 +1338,17 @@ const closeItemEdit = () => {
   (document.querySelector<HTMLElement>(`[data-focus="edit-${id}"]`) ?? document.querySelector<HTMLElement>('#fSearch'))?.focus();
 };
 
-// 結果が分からなくなった後に一覧を読み直せたら、比べる値を最新にする（入力欄はそのまま）
+// 一覧を読み直せたら、比べる値を最新にする（入力欄はそのまま）。編集中の品物を家族が削除していたら閉じて知らせる
 const refreshEditBaseline = () => {
-  if (!editing || editing.baseline) return;
+  editUnknownIds.clear();
+  if (!editing || editing.saving) return;
   const base = state.base.find((x) => x.id === editing!.id);
-  if (base) editing.baseline = { name: base.name, store: base.store ?? '' };
+  if (!base) {
+    closeItemEdit();
+    showToast('この品物は削除されています', { error: true });
+    return;
+  }
+  editing.baseline = { name: base.name, store: base.store ?? '' };
 };
 
 const saveItemEdit = () => {
@@ -1375,6 +1386,7 @@ const saveItemEdit = () => {
       return;
     }
     if (r.kind === 'unknown') {
+      editUnknownIds.add(e.id);
       if (current) {
         e.baseline = null;
         setEditMsg('保存できたか確認できませんでした。電波を確かめて、もう一度保存してください');
