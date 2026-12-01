@@ -1555,6 +1555,17 @@ window.addEventListener('online', () => {
 
 // ---- 起動 ----
 
+// 画面の上の帯の色。iPhone はこの色をページの上の部分にぼかして重ねるので、いちばん上にいる間はページの地の色と同じにして
+// ロゴの上がもやっと見えないようにし、スクロールしたときだけ帯の色にして、下に流れる文字と見分けやすくする
+const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+const syncThemeColor = () => {
+  const color = window.scrollY > 4 ? '#ebe4c9' : '#fff9f4';
+  if (themeMeta && themeMeta.content !== color) themeMeta.content = color;
+};
+window.addEventListener('scroll', syncThemeColor, { passive: true });
+window.addEventListener('hashchange', syncThemeColor);
+syncThemeColor();
+
 installCharacterSymbols();
 // タブの絵。選んでいる画面だけ後ろの色の丸が出る（CSS の .acc）
 document.querySelectorAll<HTMLElement>('[data-ch]').forEach((el) => {
