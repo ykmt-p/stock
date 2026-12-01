@@ -273,3 +273,10 @@ ul.items li.has-edit .rowbtn { flex: 1; min-width: 0; }
 .row-edit { flex: none; width: 44px; height: 44px; margin-right: 4px; border: none; background: none; border-radius: 10px; color: var(--sub); cursor: pointer; display: grid; place-items: center; }
 .row-edit:hover, .row-edit:active { background: #faf4e6; }
 .row-edit svg { width: 20px; height: 20px; }
+
+/* ホーム画面に追加したアプリでは、iPhone が画面のいちばん上の帯の下を少しぼかして重ねる（外すことはできない）。
+   スクロールする前のロゴや「使い方」がぼかしにかからないよう、その分だけ上の余白を広げる。
+   スクロールすると、流れてきた文字はこれまでどおりぼかしの下に入る */
+@media (display-mode: standalone) {
+  .screen { padding-top: calc(36px + env(safe-area-inset-top)); }
+}
